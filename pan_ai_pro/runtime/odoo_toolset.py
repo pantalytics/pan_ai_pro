@@ -347,7 +347,7 @@ def _function(tool_row, env):
     return call
 
 
-def build_toolset(toolset_record, env):
+def build_toolset(toolset_record, env, ask_every_call=False):
     tools = []
     for row in toolset_record.tool_ids.filtered("active"):
         if row.source == "builtin":
@@ -363,6 +363,6 @@ def build_toolset(toolset_record, env):
             json_schema=schema,
             takes_ctx=True,
         )
-        tool.requires_approval = row.asks_approval()
+        tool.requires_approval = ask_every_call or row.asks_approval()
         tools.append(tool)
     return FunctionToolset(tools, id=f"toolset-{toolset_record.id}")

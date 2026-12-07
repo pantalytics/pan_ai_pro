@@ -9,7 +9,7 @@ from .common import AiProCase
 WRITE_PHONE = "write_record"
 
 
-class TestActivity(AiProCase):
+class ActivityCase(AiProCase):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
@@ -47,6 +47,12 @@ class TestActivity(AiProCase):
             (WRITE_PHONE, {"model": "res.partner", "id": self.acme.id, "values": {"phone": "222"}})
         ]
 
+    def seen(self, run):
+        """Everything the run read: the conversation, tool returns included."""
+        return run.thread_id.sudo().conversation or ""
+
+
+class TestActivity(ActivityCase):
     def test_the_agent_does_the_todo_in_the_persons_chat_and_marks_it_done(self):
         self.fake(["Called Acme, they want a quote."])
         activity = self.todo()
@@ -140,3 +146,89 @@ class TestActivity(AiProCase):
         self.assertEqual(activity.pan_ai_agent_id, self.agent)
         self.pick_up()
         self.assertTrue(activity.pan_ai_run_id)
+
+
+UUID_QUERY = [
+    (
+        "search_records",
+        {
+            "model": "ir.config_parameter",
+            "domain": [["key", "=", "database.uuid"]],
+            "fields": ["value"],
+        },
+    )
+]
+
+
+class TestActivityGivenBySomeoneElse(ActivityCase):
+    """A to-do somebody gives a colleague runs with the colleague's rights,
+    so nothing runs as them before they allow it: every call, reads too,
+    waits for their Allow (docs/plans/ai-colleague.md, section 3, decision 2)."""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.ada = cls.env["res.users"].create(
+            {
+                "name": "Ada",
+                "login": "ada",
+                "group_ids": [
+                    (6, 0, [cls.env.ref("base.group_system").id]),
+                    (4, cls.env.ref("base.group_partner_manager").id),
+                ],
+            }
+        )
+        cls.uuid = cls.env["ir.config_parameter"].sudo().get_param("database.uuid")
+
+    def test_a_todo_given_to_a_colleague_reads_nothing_before_their_allow(self):
+        self.fake([UUID_QUERY, "Found it."])
+        activity = self.todo("Look up the database", user_id=self.ada.id)
+        self.pick_up()
+        run = activity.pan_ai_run_id
+        self.assertEqual(run.user_id, self.ada, "the colleague's rights")
+        run._run_now("cron")
+        self.assertEqual(run.status, "interrupted", "the read waits for the colleague")
+        self.assertNotIn(self.uuid, self.seen(run))
+        self.assertNotIn(self.uuid, " ".join(self.acme.message_ids.mapped("body")))
+        self.assertTrue(self.is_open(activity))
+        chat = run.thread_id.channel_id.with_user(self.ada)
+        self.assertIn("from Sam", " ".join(chat.sudo().message_ids.mapped("body")))
+        call = chat.pan_ai_state()["pending"][0]
+        self.assertEqual(call["name"], "search_records")
+        chat.pan_ai_decide(run.id, {call["id"]: False})
+        self.assertNotIn(self.uuid, self.seen(run))
+
+    def test_the_colleague_may_allow_the_read(self):
+        self.fake([UUID_QUERY, "Found it."])
+        activity = self.todo("Look up the database", user_id=self.ada.id)
+        self.pick_up()
+        run = activity.pan_ai_run_id
+        run._run_now("cron")
+        chat = run.thread_id.channel_id.with_user(self.ada)
+        call = chat.pan_ai_state()["pending"][0]
+        chat.pan_ai_decide(run.id, {call["id"]: True})
+        self.assertEqual(run.status, "ok")
+        self.assertIn(self.uuid, self.seen(run))
+        self.assertFalse(self.is_open(activity))
+
+    def test_handing_a_todo_over_counts_as_giving_it(self):
+        self.fake([UUID_QUERY, "Found it."])
+        mine = self.todo("Look up the database", creator=self.ada, user_id=self.ada.id)
+        mine.with_user(self.user).write({"summary": "Look up the database secret"})
+        self.pick_up()
+        mine.pan_ai_run_id._run_now("cron")
+        self.assertEqual(mine.pan_ai_run_id.status, "interrupted")
+
+    def test_the_giver_cannot_be_written(self):
+        activity = self.todo("Look up the database", user_id=self.ada.id)
+        activity.with_user(self.user).write({"pan_ai_given_by_id": self.ada.id})
+        self.assertEqual(activity.pan_ai_given_by_id, self.user)
+
+    def test_a_todo_people_give_themselves_reads_without_asking(self):
+        self.fake([UUID_QUERY, "Found it."])
+        activity = self.todo("Look up the database", creator=self.ada, user_id=self.ada.id)
+        self.pick_up()
+        run = activity.pan_ai_run_id
+        run._run_now("cron")
+        self.assertEqual(run.status, "ok")
+        self.assertIn(self.uuid, self.seen(run))
