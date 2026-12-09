@@ -4,6 +4,7 @@
 assigned to, in their AI chat with it; no Odoo user per agent
 (docs/plans/ai-colleague.md, section 3)."""
 
+from ..compat import params
 from .common import AiProCase
 
 WRITE_PHONE = "write_record"
@@ -178,7 +179,7 @@ class TestActivityGivenBySomeoneElse(ActivityCase):
                 ],
             }
         )
-        cls.uuid = cls.env["ir.config_parameter"].sudo().get_param("database.uuid")
+        cls.uuid = params(cls.env).get_str("database.uuid")
 
     def test_a_todo_given_to_a_colleague_reads_nothing_before_their_allow(self):
         self.fake([UUID_QUERY, "Found it."])
