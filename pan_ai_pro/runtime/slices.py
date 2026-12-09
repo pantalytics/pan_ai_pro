@@ -143,11 +143,8 @@ def run_slice(run, token, where):
     stream = Streamer(run, token)
     # No allowed_company_ids: Odoo then opens every company of the user, and
     # the record rules still apply (a background run cannot see the switcher).
-    run_env = api.Environment(
-        run.env.cr,
-        run.user_id.id,
-        {"lang": run.user_id.lang or "en_US", "tz": run.user_id.tz or "UTC"},
-    )
+    context = {"lang": run.user_id.lang or "en_US", "tz": run.user_id.tz or "UTC"}
+    run_env = api.Environment(run.env.cr, run.user_id.id, context)
     deps = OdooDeps(
         env=run_env,
         user=run.user_id.with_env(run_env),
@@ -158,7 +155,8 @@ def run_slice(run, token, where):
     )
     try:
         deps.audience = audience.readers(thread, run.user_id)
-        agent = build_agent(thread.agent_id.with_env(run_env), run_env, shared=bool(deps.audience))
+        flags = {"shared": bool(deps.audience), "ask_every_call": run.ask_every_call}
+        agent = build_agent(thread.agent_id.with_env(run_env), run_env, **flags)
     except UserError as error:
         _fail(run, stream, str(error), code="build")
         return
