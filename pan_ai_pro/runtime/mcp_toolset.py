@@ -71,7 +71,7 @@ def check_url(env, url):
     return host
 
 
-def build_mcp_toolset(toolset_record, env):
+def build_mcp_toolset(toolset_record, env, ask_every_call=False):
     check_url(env, toolset_record.url)
     token = toolset_record.sudo().bearer_token or None
     client = httpx.AsyncClient(
@@ -90,6 +90,6 @@ def build_mcp_toolset(toolset_record, env):
         toolset = toolset.filtered(lambda ctx, tool: tool.name in allowed)
     if toolset_record.tool_prefix:
         toolset = toolset.prefixed(toolset_record.tool_prefix)
-    if toolset_record.requires_approval:
+    if ask_every_call or toolset_record.requires_approval:
         toolset = toolset.approval_required()
     return toolset

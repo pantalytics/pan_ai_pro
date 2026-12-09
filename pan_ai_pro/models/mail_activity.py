@@ -11,6 +11,12 @@ every assignment and every finished to-do wakes. No Odoo user per agent, so
 no seat: five agents cost nothing extra. Done means the agent's answer is a
 note on the record from the agent, and the activity is marked done. A
 failure or a Stop leaves it open.
+
+A to-do that someone else gave the person (a colleague, an automation,
+OdooBot) runs with that person's rights too, so it asks them before every
+call, reads included: nobody borrows a colleague's reach by assigning them
+work. Who gave it is whoever last set the work (the record, the person, the
+agent, what to do); it cannot be written directly.
 """
 
 from markupsafe import escape as html_escape
@@ -24,6 +30,17 @@ from ..runtime.stream import render_markdown
 from ..tools import commit
 
 QUEUE_BATCH = 20
+# The fields that say what a to-do is: whoever sets one of them gave the work.
+GIVES_THE_WORK = {
+    "res_model",
+    "res_model_id",
+    "res_id",
+    "user_id",
+    "pan_ai_agent_id",
+    "activity_type_id",
+    "summary",
+    "note",
+}
 
 
 class MailActivity(models.Model):
@@ -38,14 +55,27 @@ class MailActivity(models.Model):
         "rights and their approval.",
     )
     pan_ai_run_id = fields.Many2one("pan_ai.run", readonly=True, copy=False, ondelete="set null")
+    pan_ai_given_by_id = fields.Many2one(
+        "res.users",
+        string="Given by",
+        readonly=True,
+        copy=False,
+        ondelete="set null",
+        help="Who last set what this to-do is about. When that is not the person it is "
+        "assigned to, the agent asks them before every call.",
+    )
 
     @api.model_create_multi
     def create(self, vals_list):
+        vals_list = [dict(vals, pan_ai_given_by_id=self.env.uid) for vals in vals_list]
         activities = super().create(vals_list)
         activities.filtered("pan_ai_agent_id")._pan_ai_queue()
         return activities
 
     def write(self, vals):
+        vals = {k: v for k, v in vals.items() if k != "pan_ai_given_by_id"}
+        if GIVES_THE_WORK & set(vals):
+            vals["pan_ai_given_by_id"] = self.env.uid
         result = super().write(vals)
         if {"pan_ai_agent_id", "user_id"} & set(vals):
             self.filtered("pan_ai_run_id").sudo().write({"pan_ai_run_id": False})
@@ -87,18 +117,24 @@ class MailActivity(models.Model):
                 activity._pan_ai_start(agent, chat, thread)
                 commit(self.env)
 
+    def _pan_ai_given_by_other(self):
+        """Did someone other than its person give this to-do?"""
+        self.ensure_one()
+        return self.pan_ai_given_by_id != self.user_id
+
     def _pan_ai_start(self, agent, chat, thread):
         person = self.user_id
-        chat._pan_ai_agent_message(
-            agent,
-            html_escape(
-                _(
-                    "To-do: %(what)s, on %(record)s",
-                    what=self.summary or self.activity_type_id.name or _("an activity"),
-                    record=self.res_name or "",
-                )
-            ),
-        )
+        what = self.summary or self.activity_type_id.name or _("an activity")
+        if self._pan_ai_given_by_other():
+            line = _(
+                "To-do from %(who)s: %(what)s, on %(record)s. I ask you before every step.",
+                who=self.pan_ai_given_by_id.name or _("someone else"),
+                what=what,
+                record=self.res_name or "",
+            )
+        else:
+            line = _("To-do: %(what)s, on %(record)s", what=what, record=self.res_name or "")
+        chat._pan_ai_agent_message(agent, html_escape(line))
         placeholder = chat._pan_ai_agent_message(agent, _("Thinking"))
         try:
             run = (
@@ -119,7 +155,7 @@ class MailActivity(models.Model):
             self.pan_ai_agent_id = False
             return
         self.pan_ai_run_id = run.id
-        run.sudo().todo = True
+        run.sudo().write({"todo": True, "ask_every_call": self._pan_ai_given_by_other()})
         commit(self.env)
         run._wake_worker()
 
@@ -127,7 +163,11 @@ class MailActivity(models.Model):
         record = self.env[self.res_model].sudo().browse(self.res_id)
         return "\n".join(
             [
-                _("A to-do in Odoo that %s asked you to do.", self.user_id.name),
+                _(
+                    "A to-do in Odoo for %(person)s, given by %(giver)s.",
+                    person=self.user_id.name,
+                    giver=self.pan_ai_given_by_id.name or "-",
+                ),
                 _("Activity: %s", self.activity_type_id.name or "-"),
                 _("Summary: %s", self.summary or "-"),
                 _("Due: %s", self.date_deadline or "-"),

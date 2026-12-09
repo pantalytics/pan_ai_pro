@@ -116,7 +116,7 @@ Sam schedules an activity on lead "Acme", assigned to himself, Done by agent: Av
 | # | Decision | Why |
 |---|---|---|
 | 1 | **The to-do stays the person's; the agent does it for them.** No Odoo user per agent. | Five agents cost no seat. The person stays accountable, as for work they hand to an intern. |
-| 2 | **The person it is assigned to is the caller**: their rights, their hourly limit, their Allow and Skip. | Whoever owns the to-do owns what changes. A to-do an automation or OdooBot made waits for its person's Allow, so background work has a decider too. |
+| 2 | **The person it is assigned to is the caller**: their rights, their hourly limit, their Allow and Skip. **A to-do someone else gave them asks before every call, reads included** (2.15.4). Who gave it is whoever last set the record, the person, the agent or what to do (`pan_ai_given_by_id`, not writable). | Whoever owns the to-do owns what changes. A to-do never lends the assignee's reach to whoever gave it. A to-do an automation or OdooBot made asks the same way, so background work has a decider too. |
 | 3 | **The work runs in that person's AI chat with the agent**, one at a time per chat. The open activities are the queue; a cron picks the oldest whose chat has no live run. | The approval card and Stop live in Discuss. A colleague does one thing at a time, and the activity list already is the inbox. |
 | 4 | **Done means a note from the agent on the record and the activity marked done.** A failure or a Stop leaves it open, with the reason in the chat. | The person sees the to-do close, or stay open, like any colleague's. |
 | 5 | **A person who may not use the agent gets nothing done**: the agent is taken off the activity. | The agent's "Who may use it" holds here too. |

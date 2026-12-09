@@ -119,20 +119,30 @@ def context_instructions(ctx: RunContext[OdooDeps]) -> str:
     return "\n".join(lines)
 
 
-def toolset_for(toolset_record, env):
+def toolset_for(toolset_record, env, ask_every_call=False):
     if toolset_record.kind == "mcp":
-        return build_mcp_toolset(toolset_record, env)
-    return build_toolset(toolset_record, env)
+        return build_mcp_toolset(toolset_record, env, ask_every_call)
+    return build_toolset(toolset_record, env, ask_every_call)
 
 
 def build_agent(
-    agent_record, env, *, output=None, prefix=None, with_tools=True, name=None, shared=False
+    agent_record,
+    env,
+    *,
+    output=None,
+    prefix=None,
+    with_tools=True,
+    name=None,
+    shared=False,
+    ask_every_call=False,
 ):
     """The `Agent`. `env` is the run user's env, used for the key and the
     toolsets. An AI field passes its own `output` schema, a `prefix` to the
     instructions and `with_tools` off unless the field says so. `shared`: a
     team channel read by others, where a connected (MCP) server is left out
-    because its results cannot be narrowed to what every reader may read."""
+    because its results cannot be narrowed to what every reader may read.
+    `ask_every_call`: every tool, reads included, waits for an Allow (a
+    to-do someone else gave the person whose rights the run carries)."""
     capabilities = []
     if agent_record.web_search and with_tools and agent_record.model_id.host == "eurouter":
         raise UserError(
@@ -153,7 +163,7 @@ def build_agent(
         model_for(agent_record, env),
         instructions=[prefix, *instructions] if prefix else instructions,
         toolsets=[
-            toolset_for(toolset, env)
+            toolset_for(toolset, env, ask_every_call)
             for toolset in agent_record.toolset_ids
             if toolset.active and not (shared and toolset.kind == "mcp")
         ]
