@@ -6,7 +6,8 @@ ways in, both on `base`, both overridden here:
 - the AI button on a field in a form calls `get_ai_field_value`
   (`ai_fields/static/src/model/relational_model/record.js`), which asks
   Odoo's LLM and returns the value for the form to show;
-- Odoo's nightly cron calls `_fill_ai_field`, which writes the value.
+- Odoo's nightly cron calls `_fill_ai_field`, which writes the value, as
+  the person who set the field up, never as the cron's own user.
 
 Both run AI Pro's agent instead, with the field's Odoo prompt
 (`system_prompt` on `ir.model.fields`) as the AI Pro prompt when the field
@@ -18,7 +19,7 @@ an AI Pro prompt, agent or state, so AI Pro has nothing to run it with.
 
 import logging
 
-from odoo import _, models
+from odoo import SUPERUSER_ID, _, models
 from odoo.exceptions import AccessError, UserError
 from odoo.http import request
 from odoo.tools import html2plaintext
@@ -29,7 +30,19 @@ _logger = logging.getLogger(__name__)
 class Base(models.AbstractModel):
     _inherit = "base"
 
-    def _pan_ai_field(self, field, field_prompt=None):
+    def _pan_ai_person(self):
+        """The person whose click this is; nobody for a cron. A request alone
+        does not say so: Settings > Scheduled Actions > Run Manually runs the
+        cron inside an administrator's request, as the cron's own user."""
+        nobody = self.env["res.users"]
+        if not request or self.env.uid == SUPERUSER_ID:
+            return nobody
+        # Over XML-RPC the request itself has no user; the environment does.
+        if request.env.uid and request.env.uid != self.env.uid:
+            return nobody
+        return self.env.user
+
+    def _pan_ai_field(self, field, field_prompt=None, by_hand=True):
         """The `ir.model.fields` row AI Pro computes `field` with, its Odoo
         prompt made the AI Pro prompt if need be; empty when AI Pro cannot
         (no prompt, or a type AI Pro does not fill): Odoo's own path then."""
@@ -46,6 +59,13 @@ class Base(models.AbstractModel):
             prompt = html2plaintext(field_prompt or ir_field.system_prompt or "")
             if not prompt:
                 return ir_field.browse()
+            if not by_hand:
+                # The nightly cron takes over the prompt an administrator gave
+                # Odoo. In the name of who set the field up: the fills run as
+                # its last author (`_pan_ai_cron_user`), so that stays them.
+                author = ir_field._pan_ai_cron_user()
+                ir_field.with_user(author).sudo().write({"pan_ai_prompt": prompt})
+                return ir_field
             # Odoo's prompt becomes the AI Pro prompt, for everyone: a
             # configuration write, as the person who clicked, so only an
             # administrator can make a field an AI Pro field.
@@ -60,12 +80,15 @@ class Base(models.AbstractModel):
     def _fill_ai_field(self, field, field_prompt=None):
         from odoo.addons.pan_ai_pro.runtime import field as field_runtime
 
-        ir_field = self._pan_ai_field(field, field_prompt)
+        person = self._pan_ai_person()
+        ir_field = self._pan_ai_field(field, field_prompt, by_hand=bool(person))
         if not ir_field:
             return super()._fill_ai_field(field, field_prompt=field_prompt)
-        # A click is the person's (their hourly cap applies); Odoo's own
-        # nightly cron reaches this too, with no request behind it.
-        field_runtime.fill(self, ir_field, self.env.user, by_hand=bool(request))
+        # A click is the person's (their hourly cap applies). Odoo's nightly
+        # cron runs as OdooBot over text other people wrote, so its fills carry
+        # the rights AI Pro's own nightly fills carry.
+        caller = person or ir_field._pan_ai_cron_user()
+        field_runtime.fill(self, ir_field, caller, by_hand=bool(person))
         return True
 
     def get_ai_field_value(self, fname, changes):

@@ -193,7 +193,9 @@ any stored field of any model, on both editions        Enterprise 20
 ```
 
 No streaming here: one `agent.run` per value, as the caller or the agent's
-dedicated user, within what that user may read and write. Community has no
+dedicated user, within what that user may read and write. A nightly fill has
+no caller: it runs as the administrator who set the field up, on Enterprise
+too, never as the cron's own user. Community has no
 widget of its own: the field fills on the schedule, and a form shows the
 value like any other.
 
