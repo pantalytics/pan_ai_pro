@@ -7,7 +7,8 @@ presses **Connect to Pantalytics** on the settings page; Odoo asks the
 Pantalytics server for a pairing and opens its page in a new tab with the
 code already in the link. The administrator signs in there, checks that the
 page names this Odoo, and approves; the button back lands on
-`/ai_pro/pantalytics/return`, which collects the key. Nobody types a code
+`/ai_pro/pantalytics/return`, which keeps the value it brings
+(`take_confirm`) and collects the key. Nobody types a code
 or copies a key. **Check approval** on the settings page does the same
 collection by hand.
 
@@ -43,6 +44,7 @@ from .platform import (
     _naive_utc,
     _public_key,
     _server_url,
+    hash_matches,
     verify_signature,
 )
 
@@ -70,6 +72,10 @@ class License(models.Model):
     verify_url = fields.Char(copy=False)
     device_token = fields.Char(groups="base.group_system", copy=False)
     pairing_expires_at = fields.Datetime(copy=False)
+    # What the approval page's button brings back, and its hash. No prefetch:
+    # the menu reads this row, also before an upgrade has added the columns.
+    confirm_hash = fields.Char(groups="base.group_system", copy=False, prefetch=False)
+    confirm = fields.Char(groups="base.group_system", copy=False, prefetch=False)
 
     plan = fields.Char(readonly=True, copy=False)
     latest_version = fields.Char(readonly=True, copy=False)
@@ -170,6 +176,7 @@ class License(models.Model):
                 "db_uuid": self._db_uuid(),
                 "odoo_url": params(self.env).get_str("web.base.url", ""),
                 "module_version": self._module_version(),
+                "confirm": True,
             },
         )
         if code == 429:
@@ -187,10 +194,20 @@ class License(models.Model):
                 "verify_url": body.get("verify_url_complete") or body["verify_url"],
                 "device_token": body["device_token"],
                 "pairing_expires_at": _naive_utc(body.get("expires_at")),
+                "confirm_hash": body.get("confirm_sha256"),
+                "confirm": False,
                 "last_error": False,
             }
         )
         return link
+
+    @api.private
+    def take_confirm(self, value):
+        """Keep the value the approval page sent back with, when its hash is
+        this pairing's. Whoever brings it need not be signed in here."""
+        link = self.current()
+        if link and link.status == "pending" and hash_matches(value, link.confirm_hash):
+            link.confirm = value
 
     def action_check_approval(self):
         self.ensure_one()
@@ -201,7 +218,10 @@ class License(models.Model):
         token = self.sudo().device_token
         if self.status != "pending" or not token:
             return False
-        code, body = self._post(LINK_PREFIX + "/poll", {"device_token": token})
+        poll = {"device_token": token}
+        if self.sudo().confirm:
+            poll["confirm"] = self.sudo().confirm
+        code, body = self._post(LINK_PREFIX + "/poll", poll)
         status = body.get("status")
         if status == "linked" and body.get("key"):
             self.sudo().write(
@@ -296,6 +316,8 @@ class License(models.Model):
                 "verify_url": False,
                 "device_token": False,
                 "pairing_expires_at": False,
+                "confirm_hash": False,
+                "confirm": False,
             }
         )
 

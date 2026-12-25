@@ -8,11 +8,13 @@ Server side: `pantalytics/odoo-mcp-pro-admin`, `mcp_server_odoo_admin/apps/ai_pr
 
 | Call | Body | Answer |
 |---|---|---|
-| `POST /api/v1/ai-pro/link/start` | `db_uuid`, `odoo_url`, `module_version` | `status: started`, `user_code`, `device_token`, `verify_url`, `verify_url_complete`, `expires_at` |
-| `POST /api/v1/ai-pro/link/poll` | `device_token` | `status: pending | too_soon | linked (+ key) | expired | collected` |
+| `POST /api/v1/ai-pro/link/start` | `db_uuid`, `odoo_url`, `module_version`, `confirm: true` | `status: started`, `user_code`, `device_token`, `verify_url`, `verify_url_complete`, `expires_at`, `confirm_sha256` |
+| `POST /api/v1/ai-pro/link/poll` | `device_token`, `confirm` once it came back | `status: pending | too_soon | linked (+ key) | expired | collected` |
 
 The person approves on `verify_url_complete`; Back to Odoo lands on
-`/ai_pro/pantalytics/return`, which polls once and collects the key. The
+`/ai_pro/pantalytics/return?confirm=<value>`. The value is kept when its
+SHA-256 is `confirm_sha256`; the poll then shows it and collects the key.
+Without `confirm_sha256` in the answer the poll goes without it. The
 panel can also pair directly through `pan_ai.license.accept_key(key)`.
 
 ## Heartbeat, once a day

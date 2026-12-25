@@ -18,7 +18,7 @@ and Enterprise; upgrade from the 1.x module on 19 Enterprise.
 | AI fields (Community) | ✓ | ✓ | ✗ model error | ✓ | ✓ | ✓ | – | test_fields |
 | AI fields (Enterprise): the AI button and the nightly cron run on AI Pro; AI properties stay native | ✓ | ✓ re-save is no human edit | ✓ | – | ✓ | ✓ | ✗ Ctrl+K hiding not run in a browser | pan_ai_pro_enterprise/tests/test_ai_fields.py |
 | Control: tokens, limits, retention | ✓ tokens, ✗ cost | ✓ | ✓ | ✓ | ✓ | ✓ | – | test_run_stream, test_channel::test_retention_deletes_old_chats_and_their_runs |
-| License connection | ✓ | ✓ | ✓ outage keeps plan, 401 stops | ✓ | ✓ | ✓ | – | test_license |
+| License connection | ✓ | ✓ | ✓ outage keeps plan, 401 stops | ✓ | ✓ | ✓ | – | test_license, test_confirm |
 | Onboarding and menus | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✗ | test_onboarding |
 | Multi-company | ✓ | – | – | ✓ | ✓ | ✓ | – | test_runs::test_a_run_sees_every_company_of_its_user |
 | Install, upgrade from 1.6.1, upgrade in place | ✓ | – | – | – | ✓ | ✓ | – | local matrix (not in CI); pan_ai_pro_enterprise installed on upgrade (#25) |
