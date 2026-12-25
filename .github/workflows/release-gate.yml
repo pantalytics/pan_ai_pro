@@ -1,0 +1,13 @@
+# Shared by every Pantalytics Odoo app: a version bump on every module change,
+# and no new column that breaks an Odoo which missed its upgrade. Explained in
+# the README of pantalytics/odoo-pantalytics-app-store, Release gate.
+name: Release gate
+
+on: pull_request
+
+permissions:
+  contents: read
+
+jobs:
+  release-gate:
+    uses: pantalytics/odoo-pantalytics-app-store/.github/workflows/release-gate.yml@main
