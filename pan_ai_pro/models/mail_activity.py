@@ -16,7 +16,8 @@ A to-do that someone else gave the person (a colleague, an automation,
 OdooBot) runs with that person's rights too, so it asks them before every
 call, reads included: nobody borrows a colleague's reach by assigning them
 work. Who gave it is whoever last set the work (the record, the person, the
-agent, what to do); it cannot be written directly.
+agent, what to do); it cannot be written directly. Nor can the run behind a
+to-do: its answer lands on the record, so only the queue sets that link.
 """
 
 from markupsafe import escape as html_escape
@@ -67,20 +68,30 @@ class MailActivity(models.Model):
 
     @api.model_create_multi
     def create(self, vals_list):
-        vals_list = [dict(vals, pan_ai_given_by_id=self.env.uid) for vals in vals_list]
+        # Both are set here, not left out: a value left out takes the
+        # caller's default_ context key.
+        vals_list = [
+            dict(vals, pan_ai_given_by_id=self.env.uid, pan_ai_run_id=False) for vals in vals_list
+        ]
         activities = super().create(vals_list)
         activities.filtered("pan_ai_agent_id")._pan_ai_queue()
         return activities
 
     def write(self, vals):
-        vals = {k: v for k, v in vals.items() if k != "pan_ai_given_by_id"}
+        vals = {k: v for k, v in vals.items() if k not in ("pan_ai_given_by_id", "pan_ai_run_id")}
         if GIVES_THE_WORK & set(vals):
             vals["pan_ai_given_by_id"] = self.env.uid
         result = super().write(vals)
         if {"pan_ai_agent_id", "user_id"} & set(vals):
-            self.filtered("pan_ai_run_id").sudo().write({"pan_ai_run_id": False})
+            self.filtered("pan_ai_run_id").sudo()._pan_ai_set_run(False)
             self.filtered("pan_ai_agent_id")._pan_ai_queue()
         return result
+
+    def _pan_ai_set_run(self, run):
+        """The one way to link a run: `write` drops the field from anybody's
+        values, and a private method is out of a client's reach, where a
+        context key would not be."""
+        return super().write({"pan_ai_run_id": run and run.id})
 
     def _pan_ai_queue(self):
         """Start them after this transaction, never inside somebody's save."""
@@ -154,7 +165,7 @@ class MailActivity(models.Model):
             send_fields(chat.sudo(), placeholder, ["body"])
             self.pan_ai_agent_id = False
             return
-        self.pan_ai_run_id = run.id
+        self._pan_ai_set_run(run)
         run.sudo().write({"todo": True, "ask_every_call": self._pan_ai_given_by_other()})
         commit(self.env)
         run._wake_worker()
@@ -189,8 +200,13 @@ class MailActivity(models.Model):
     @api.model
     def _pan_ai_finish(self, run):
         """A run that ended Done: the agent's answer on the record, from the
-        agent, and the activity marked done by its person."""
-        activity = self.sudo().search([("pan_ai_run_id", "=", run.id)], limit=1)
+        agent, and the activity marked done by its person. Only a run the
+        queue started, on a to-do of the person it ran for."""
+        if not run.todo:
+            return
+        activity = self.sudo().search(
+            [("pan_ai_run_id", "=", run.id), ("user_id", "=", run.caller_id.id)], limit=1
+        )
         if not activity:
             return
         agent = activity.pan_ai_agent_id
