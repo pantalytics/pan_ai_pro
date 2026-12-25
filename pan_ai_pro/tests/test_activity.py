@@ -233,3 +233,101 @@ class TestActivityGivenBySomeoneElse(ActivityCase):
         run._run_now("cron")
         self.assertEqual(run.status, "ok")
         self.assertIn(self.uuid, self.seen(run))
+
+
+class TestTheRunBehindATodo(ActivityCase):
+    """A run's answer lands on the record of the to-do it is linked to, so
+    only the queue makes that link: no client, and no caller's context."""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.ada = cls.env["res.users"].create(
+            {
+                "name": "Ada",
+                "login": "ada",
+                "group_ids": [
+                    (4, cls.env.ref("base.group_user").id),
+                    (4, cls.env.ref("base.group_partner_manager").id),
+                ],
+            }
+        )
+
+    def adas_run(self):
+        """A run in Ada's own chat, waiting for her Allow."""
+        self.fake([self.write_phone(), "Ada's own answer."])
+        _channel, thread = self.chat(user=self.ada)
+        run = thread.live_run_id
+        self.assertEqual(run.status, "interrupted")
+        return run
+
+    def allow(self, run):
+        chat = run.thread_id.channel_id.with_user(self.ada)
+        chat.pan_ai_decide(run.id, {c["id"]: True for c in chat.pan_ai_state()["pending"]})
+        self.assertEqual(run.status, "ok")
+
+    def test_nobody_creates_a_todo_with_a_run(self):
+        run = self.adas_run()
+        Activity = self.env["mail.activity"]
+        default = {"default_pan_ai_run_id": run.id}
+        self.assertFalse(self.todo(pan_ai_run_id=run.id).pan_ai_run_id, "in the values")
+        plain = self.todo()
+        values = {
+            "res_model_id": plain.res_model_id.id,
+            "res_id": self.acme.id,
+            "user_id": self.user.id,
+        }
+        for model in (Activity.with_user(self.user), Activity.sudo()):
+            self.assertFalse(model.with_context(**default).create(values).pan_ai_run_id)
+        copy = plain.with_user(self.user).copy({"pan_ai_run_id": run.id})
+        self.assertFalse(copy.pan_ai_run_id, "a copy")
+
+    def test_nobody_writes_the_run_of_a_todo(self):
+        run = self.adas_run()
+        activity = self.todo()
+        activity.with_user(self.user).write({"pan_ai_run_id": run.id})
+        self.assertFalse(activity.pan_ai_run_id)
+        # nor together with a field that says what the to-do is, nor under sudo
+        activity.with_user(self.user).write({"summary": "New", "pan_ai_run_id": run.id})
+        activity.sudo().write({"pan_ai_run_id": run.id})
+        self.assertFalse(activity.pan_ai_run_id)
+        self.assertEqual((activity.summary, activity.pan_ai_given_by_id), ("New", self.user))
+        # nor taken off one that is being worked on, which would start it twice
+        self.fake(["Done."])
+        self.pick_up()
+        own = activity.pan_ai_run_id
+        self.assertTrue(own)
+        activity.with_user(self.user).write({"pan_ai_run_id": False})
+        self.assertEqual(activity.pan_ai_run_id, own)
+
+    def test_another_persons_answer_stays_off_the_record(self):
+        run = self.adas_run()
+        activity = self.todo()
+        activity.with_user(self.user).write({"pan_ai_run_id": run.id})
+        self.allow(run)
+        self.assertNotIn("Ada's own answer", " ".join(self.acme.message_ids.mapped("body")))
+        self.assertTrue(self.is_open(activity))
+
+    def test_a_link_that_is_there_already_posts_nothing(self):
+        """A row from before the link was closed: the run was not started for
+        this to-do, and not for its person."""
+        run = self.adas_run()
+        sams, adas = self.todo(), self.todo(user_id=self.ada.id)
+        self.env.flush_all()
+        self.env.cr.execute(
+            "UPDATE mail_activity SET pan_ai_run_id = %s WHERE id IN %s",
+            [run.id, tuple((sams | adas).ids)],
+        )
+        self.env.invalidate_all()
+        self.allow(run)
+        self.assertNotIn("Ada's own answer", " ".join(self.acme.message_ids.mapped("body")))
+        self.assertTrue(self.is_open(sams) and self.is_open(adas))
+
+    def test_a_new_agent_or_person_still_starts_the_todo_over(self):
+        self.fake(["Done."])
+        activity = self.todo()
+        self.pick_up()
+        self.assertTrue(activity.pan_ai_run_id)
+        activity.with_user(self.user).write({"user_id": self.ada.id})
+        self.assertFalse(activity.pan_ai_run_id)
+        self.assertEqual(activity.pan_ai_given_by_id, self.user)
