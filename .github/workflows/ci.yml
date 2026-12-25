@@ -109,15 +109,24 @@ jobs:
             odoo-tests.log
             odoo-server.log
 
+  # What is about to land, against what customers run now: the release gate all
+  # our apps share. The 19.0 branch only takes a commit that passed this job
+  # (ruleset "19.0 only through main"), so keep both names as they are.
+  before-19:
+    name: before 19.0
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    uses: pantalytics/odoo-pantalytics-app-store/.github/workflows/release-gate.yml@main
+    with:
+      base: '19.0'
+
   # Odoo.sh and Cloudpepper attach a branch named after the Odoo version, and
   # the module is one code base for 19 and 20. So a merge into main is a
-  # release: once lint and both test runs are green, main is merged into
-  # 19.0 and 20.0 is set to match. Nobody commits to 19.0 or 20.0. A push
-  # made with the workflow's own token starts no second run, so this cannot
-  # loop.
+  # release: once lint, both test runs and the release gate are green, 19.0 and
+  # 20.0 move to that same commit. Nobody commits to 19.0 or 20.0. A push made
+  # with the workflow's own token starts no second run, so this cannot loop.
   release:
     name: main lands on 19.0 and 20.0
-    needs: [lint, tests]
+    needs: [lint, tests, before-19]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
@@ -129,13 +138,7 @@ jobs:
       - uses: actions/checkout@v6
         with:
           fetch-depth: 0
+      # Fast-forward only: the commit that was tested is the commit that lands.
       - run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git fetch origin 19.0
-          git checkout -B 19.0 origin/19.0
-          # A fast-forward when 19.0 is behind, a merge commit when it carries
-          # the merge commits of the releases made by hand before this job.
-          git merge --no-edit origin/main
-          git push origin 19.0
-          git push --force origin 19.0:refs/heads/20.0
+          git push origin "${GITHUB_SHA}:refs/heads/19.0"
+          git push --force origin "${GITHUB_SHA}:refs/heads/20.0"
