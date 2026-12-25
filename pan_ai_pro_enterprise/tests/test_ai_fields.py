@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: Elastic-2.0
 """Enterprise's AI field button runs on AI Pro, never on Odoo's LLM."""
 
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from odoo.addons.pan_ai_pro.tests.common import AiProCase
@@ -10,6 +11,7 @@ from odoo.tests import tagged
 
 # Where Odoo's AI fields call Odoo's LLM from, on 19 and 20 alike.
 NATIVE = "odoo.addons.ai_fields.models.models.get_ai_value"
+REQUEST = "odoo.addons.pan_ai_pro_enterprise.models.base.request"
 
 
 def _native(*args, **kwargs):
@@ -81,3 +83,70 @@ class TestEnterpriseAiFields(AiProCase):
         # a record not saved yet has nothing for AI Pro to read
         with patch(NATIVE, side_effect=_native), self.assertRaises(UserError):
             self.env["res.partner"].with_user(self.admin).get_ai_field_value("x_pan_note", {})
+
+    # ---- whose rights a fill carries ----------------------------------
+
+    def _field_of(self, author):
+        """The AI field, last set up by `author`."""
+        self.ir_field.with_user(author).write({"field_description": "Note"})
+        self.assertEqual(self.ir_field.write_uid, author)
+
+    def _author(self):
+        return self.env["res.users"].create(
+            {
+                "name": "Grace",
+                "login": "grace",
+                "group_ids": [
+                    (4, self.env.ref("base.group_system").id),
+                    (4, self.env.ref("base.group_partner_manager").id),
+                ],
+            }
+        )
+
+    def _fill(self, user, request_uid=None):
+        """`_fill_ai_field` as Odoo calls it: as `user`, inside a request of
+        `request_uid` or, for a cron worker, without one."""
+        self._answer("Ada, a pioneer.")
+        request = request_uid and SimpleNamespace(env=SimpleNamespace(uid=request_uid))
+        with patch(NATIVE, side_effect=_native), patch(REQUEST, request):
+            partner = self.partner.with_user(user)
+            partner._fill_ai_field(partner._fields["x_pan_note"])
+        self.assertEqual(self.partner.x_pan_note, "Ada, a pioneer.")
+        return self.env["pan_ai.run"].search([("thread_id.res_id", "=", self.partner.id)], limit=1)
+
+    def test_the_nightly_cron_fills_as_who_set_the_field_up(self):
+        author, robot = self._author(), self.env.ref("base.user_root")
+        self._field_of(author)
+        run = self._fill(robot)
+        self.assertEqual(run.user_id, author, "never the cron's own user")
+        self.assertFalse(run.caller_id)
+        # taking over Odoo's prompt did not make the cron the field's author
+        self.assertIn("{{ object.name }}", self.ir_field.pan_ai_prompt)
+        self.assertEqual(self.ir_field.write_uid, author)
+        self.assertEqual(self._fill(robot).user_id, author, "nor the next night")
+
+    def test_run_manually_is_the_cron_not_a_click(self):
+        author = self._author()
+        self._field_of(author)
+        run = self._fill(self.env.ref("base.user_root"), request_uid=self.admin.id)
+        self.assertEqual(run.user_id, author)
+        self.assertFalse(run.caller_id)
+
+    def test_a_field_whose_author_is_gone_fills_as_the_administrator(self):
+        author = self._author()
+        self._field_of(author)
+        author.active = False
+        self.assertEqual(self._fill(self.env.ref("base.user_root")).user_id, self.admin)
+
+    def test_a_click_stays_the_persons(self):
+        self._field_of(self._author())
+        for request_uid in (self.admin.id, None):  # None: XML-RPC's request has no user
+            request = SimpleNamespace(env=SimpleNamespace(uid=request_uid))
+            self._answer("Ada, a pioneer.")
+            with patch(NATIVE, side_effect=_native), patch(REQUEST, request):
+                partner = self.partner.with_user(self.admin)
+                partner._fill_ai_field(partner._fields["x_pan_note"])
+            run = self.env["pan_ai.run"].search(
+                [("thread_id.res_id", "=", self.partner.id)], limit=1
+            )
+            self.assertEqual((run.user_id, run.caller_id), (self.admin, self.admin))
