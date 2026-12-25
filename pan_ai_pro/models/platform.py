@@ -4,6 +4,8 @@
 half of `license.py`, kept apart so the model file stays readable."""
 
 import base64
+import hashlib
+import hmac
 import json
 import logging
 import os
@@ -74,6 +76,13 @@ def verify_signature(payload, signature_b64, public_key_b64):
     except (InvalidSignature, ValueError, TypeError):
         return False
     return True
+
+
+def hash_matches(value, sha256):
+    """True only for the value `sha256` was made of."""
+    if not isinstance(value, str) or not sha256:
+        return False
+    return hmac.compare_digest(hashlib.sha256(value.encode()).hexdigest(), sha256)
 
 
 def _naive_utc(iso_value):

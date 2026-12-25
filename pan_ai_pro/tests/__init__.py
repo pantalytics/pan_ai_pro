@@ -10,6 +10,7 @@ from . import (
     test_channel_shared,
     test_character,
     test_compat,
+    test_confirm,
     test_direct_message,
     test_fields,
     test_license,
