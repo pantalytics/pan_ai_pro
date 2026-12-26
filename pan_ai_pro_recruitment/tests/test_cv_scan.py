@@ -2,13 +2,12 @@
 # SPDX-License-Identifier: Elastic-2.0
 """A CV from file to applicant: what is written, nothing about the person."""
 
-import base64
 import io
 import json
 import zipfile
 
 from odoo.addons.pan_ai_pro.runtime.document import DOCX
-from odoo.addons.pan_ai_pro.tests.scan_common import ScanTools, pdf_bytes
+from odoo.addons.pan_ai_pro.tests.scan_common import ScanTools
 from odoo.tests import TransactionCase, new_test_user, tagged
 
 from ..models.hr_applicant import linkedin_url
@@ -154,21 +153,7 @@ class TestCvScan(ScanTools, TransactionCase):
     def test_a_mailed_cv(self):
         self.company.pan_ai_scan_cvs = "auto"
         self.company.pan_ai_scan_user_id = self.recruiter
-        content = base64.b64encode(pdf_bytes()).decode()
-        applicant = self.env["hr.applicant"].browse(
-            self.env["mail.thread"]
-            .sudo()
-            .message_process(
-                "hr.applicant",
-                "From: Robin V <robin@example.com>\r\nTo: jobs@example.com\r\nSubject: job\r\n"
-                "Message-ID: <cv-1@example.com>\r\nMIME-Version: 1.0\r\n"
-                'Content-Type: multipart/mixed; boundary="b"\r\n\r\n--b\r\n'
-                "Content-Type: text/plain\r\n\r\nSee attached\r\n--b\r\n"
-                'Content-Type: application/pdf; name="cv.pdf"\r\n'
-                'Content-Disposition: attachment; filename="cv.pdf"\r\n'
-                f"Content-Transfer-Encoding: base64\r\n\r\n{content}\r\n--b--\r\n",
-            )
-        )
+        applicant = self.mail_in("hr.applicant", "Robin V <robin@example.com>")
         run = self.serve(applicant, CV)
         self.assertEqual((run.status, run.user_id), ("ok", self.recruiter), run.error)
         self.assertIn("robin@example.com", applicant.email_from)

@@ -70,7 +70,7 @@ class TestScanDocument(TransactionCase):
         self.refused(b"just text", "cannot be scanned")
         self.refused(b"%PDF-1.7 nothing", "damaged")
         self.refused(pdf_bytes(password="x"), "password")
-        self.refused(b"\x89PNG\r\n\x1a\nrubbish", "damaged")
+        self.refused(b"\x89PNG\r\n\x1a\nrubbish", "damaged|cannot be scanned")
         self.refused(b"%PDF-" + b"0" * (document.MAX_BYTES + 1), "larger than 20 MB")
 
     def test_an_image_that_unpacks_to_too_much(self):

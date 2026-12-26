@@ -2,7 +2,6 @@
 # SPDX-License-Identifier: Elastic-2.0
 """A receipt from file to expense, as a plain employee."""
 
-import base64
 import json
 from datetime import date
 
@@ -107,22 +106,7 @@ class TestReceiptScan(BillCase):
         self.company.pan_ai_scan_receipts = "auto"
         self.company.pan_ai_scan_user_id = self.env.user
         self.env.user.group_ids += self.env.ref("hr_expense.group_hr_expense_manager")
-        content = base64.b64encode(pdf_bytes()).decode()
-        expense_id = (
-            self.env["mail.thread"]
-            .sudo()
-            .message_process(
-                "hr.expense",
-                "From: Sam <sam@example.com>\r\nTo: expenses@example.com\r\nSubject: lunch\r\n"
-                "Message-ID: <receipt-1@example.com>\r\nMIME-Version: 1.0\r\n"
-                'Content-Type: multipart/mixed; boundary="b"\r\n\r\n--b\r\n'
-                "Content-Type: text/plain\r\n\r\nSee attached\r\n--b\r\n"
-                'Content-Type: application/pdf; name="r.pdf"\r\n'
-                'Content-Disposition: attachment; filename="r.pdf"\r\n'
-                f"Content-Transfer-Encoding: base64\r\n\r\n{content}\r\n--b--\r\n",
-            )
-        )
-        expense = self.env["hr.expense"].browse(expense_id)
+        expense = self.mail_in("hr.expense", "Sam <sam@example.com>", subject="lunch")
         self.assertEqual(expense.employee_id, self.employee)
         run = self.serve(expense, RECEIPT)
         self.assertFalse(run.error)
@@ -173,8 +157,9 @@ class TestReceiptScan(BillCase):
 
     def test_a_submitted_expense_is_left_alone(self):
         expense = self.upload()
+        expense.write({"name": "Taxi", "product_id": self.general.id})
         expense.total_amount_currency = 12
-        expense.action_submit()
+        expense.sudo().action_submit()
         self.assertFalse(expense.pan_ai_can_scan)
 
     def test_a_colleagues_expense(self):

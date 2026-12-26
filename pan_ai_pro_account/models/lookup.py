@@ -9,7 +9,7 @@ used as a pattern, and two candidates are no answer.
 import re
 import unicodedata
 
-from odoo.tools import escape_psql
+from odoo.tools.sql import escape_psql
 
 LEGAL_FORMS = {
     "ab", "ag", "as", "bv", "bvba", "co", "corp", "cv", "eurl", "gmbh", "inc", "kg", "limited",

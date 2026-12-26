@@ -2,7 +2,6 @@
 # SPDX-License-Identifier: Elastic-2.0
 """A bill from file to draft."""
 
-import base64
 from datetime import date, timedelta
 
 from odoo import fields
@@ -220,18 +219,7 @@ class TestBillScan(BillCase):
         self.journal.company_id.alias_domain_id = self.env["mail.alias.domain"].search(
             [], limit=1
         ) or self.env["mail.alias.domain"].create({"name": "scan.example.com"})
-        content = base64.b64encode(pdf_bytes()).decode()
-        self.env["mail.thread"].sudo().message_process(
-            "account.move",
-            f"From: {sender}\r\nTo: {alias.alias_full_name}\r\nSubject: bill\r\n"
-            f"Message-ID: <{sender}-1@example.com>\r\nMIME-Version: 1.0\r\n"
-            'Content-Type: multipart/mixed; boundary="b"\r\n\r\n--b\r\n'
-            "Content-Type: text/plain\r\n\r\nSee attached\r\n--b\r\n"
-            'Content-Type: application/pdf; name="bill.pdf"\r\n'
-            'Content-Disposition: attachment; filename="bill.pdf"\r\n'
-            f"Content-Transfer-Encoding: base64\r\n\r\n{content}\r\n--b--\r\n",
-        )
-        return self.env["account.move"].search([("move_type", "=", "in_invoice")], limit=1)
+        return self.mail_in("account.move", sender, alias.alias_full_name)
 
     def test_a_mailed_bill_is_scanned_as_the_chosen_user(self):
         self.company.pan_ai_scan_bills = "auto"
@@ -242,7 +230,7 @@ class TestBillScan(BillCase):
         run = self.serve(move, BILL)
         self.assertEqual((run.status, run.user_id), ("ok", self.env.user), run.error)
         self.assertEqual(move.partner_id, self.vendor, "the VAT number beats the sender")
-        self.assertEqual(move.message_main_attachment_id.name, "bill.pdf")
+        self.assertEqual(move.message_main_attachment_id.name, "document.pdf")
 
     def test_a_mail_without_a_chosen_user_says_so(self):
         self.company.pan_ai_scan_bills = "auto"

@@ -5,6 +5,7 @@ OpenRouter's shape, so everything up to the socket is the real code. No test
 reaches a real provider: the address is always this server's.
 """
 
+import base64
 import io
 import json
 import os
@@ -140,6 +141,34 @@ class ScanTools:
                 }
             )
         )
+
+    def mail_in(self, model, sender, to="in@example.com", subject="document"):
+        """The record a mail with one PDF makes."""
+        content = base64.b64encode(pdf_bytes()).decode()
+        lines = [
+            f"From: {sender}",
+            f"To: {to}",
+            f"Subject: {subject}",
+            f"Message-ID: <{model}-{len(self.provider.requests)}@example.com>",
+            "MIME-Version: 1.0",
+            'Content-Type: multipart/mixed; boundary="b"',
+            "",
+            "--b",
+            "Content-Type: text/plain",
+            "",
+            "See attached",
+            "--b",
+            'Content-Type: application/pdf; name="document.pdf"',
+            'Content-Disposition: attachment; filename="document.pdf"',
+            "Content-Transfer-Encoding: base64",
+            "",
+            content,
+            "--b--",
+            "",
+        ]
+        made = self.env["mail.thread"].sudo().message_process(model, "\r\n".join(lines))
+        # an id in 19, a record in 20
+        return self.env[model].browse(made if isinstance(made, int) else made.id)
 
     def scans(self, record):
         return (
