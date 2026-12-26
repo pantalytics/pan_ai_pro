@@ -5,7 +5,7 @@ import { Component, onWillDestroy, xml } from "@odoo/owl";
 import { _t } from "@web/core/l10n/translation";
 import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
-import { standardWidgetProps } from "@web/views/widgets/standard_widget_props";
+import { declareProps } from "@pan_ai_pro/chat/compat";
 
 const EVERY = 2000;
 
@@ -15,10 +15,10 @@ const EVERY = 2000;
  * typing in is left alone until it is saved.
  */
 export class ScanWait extends Component {
-    static template = xml`<span><i class="fa fa-spinner fa-spin me-2" aria-hidden="true"/><t t-out="this.label"/></span>`;
-    static props = standardWidgetProps;
+    static template = xml`<span><span class="spinner-border spinner-border-sm me-2" aria-hidden="true"/><t t-out="this.label"/></span>`;
 
     setup() {
+        declareProps(this, (t) => ({ record: t.object(), readonly: t.boolean().optional() }));
         this.orm = useService("orm");
         this.label = _t("Scanning");
         this.gone = false;
