@@ -67,6 +67,10 @@ class TestBillLookup(BillCase):
         )
         self.assertFalse(move.partner_id)
 
+    def test_an_archived_vendor(self):
+        self.vendor.active = False
+        self.assertFalse(self.scan().partner_id)
+
     def test_nothing_is_created(self):
         before = (
             self.env["res.partner"].search_count([]),

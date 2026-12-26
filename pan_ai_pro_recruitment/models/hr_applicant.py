@@ -115,22 +115,26 @@ class HrApplicant(models.Model):
         return kept
 
     def _pan_ai_scan_contact(self, cv, values):
-        """Mail and phone. Odoo writes them on to the applicant's contact, so a
-        contact that was here before this applicant is not touched: anybody
-        can put the address of a customer on a CV."""
+        """Mail and phone. Odoo joins an applicant to the contact with that
+        address and writes name and phone on to it, so a contact that was here
+        before this applicant is not touched: anybody can put the address of a
+        customer on a CV. Somebody who applies again has the same name."""
         left = {}
+        name = self.partner_name or values.get("partner_name") or ""
         contact = self.partner_id
-        ours = not contact or contact.create_date >= self.create_date - timedelta(minutes=5)
+        new = not contact or contact.create_date >= self.create_date - timedelta(minutes=5)
         mail = email_normalize(cv.email) or ""
         if mail and not self.email_from:
-            known = self.env["res.partner"].sudo().search_count([("email_normalized", "=", mail)])
-            if known or not ours or not (self.partner_name or values.get("partner_name")):
-                left["email"] = mail
-            else:
+            known = self.env["res.partner"].sudo().search([("email_normalized", "=", mail)])
+            same = all((partner.name or "").casefold() == name.casefold() for partner in known)
+            if name and new and same:
                 values["email_from"] = mail
+                new = not known
+            else:
+                left["email"] = mail
         phone = phone_number(cv.phone)
         if phone and not self.partner_phone:
-            if ours:
+            if new:
                 values["partner_phone"] = phone
             else:
                 left["phone"] = phone
@@ -178,7 +182,7 @@ class HrApplicant(models.Model):
         points = []
         if data.get("email") and not self.email_from:
             points.append(_("Email on the CV: %s", data["email"]))
-        if data.get("phone") and not self.partner_phone:
+        if data.get("phone") and data["phone"] != self.partner_phone:
             points.append(_("Phone on the CV: %s", data["phone"]))
         if not self.partner_name:
             points.append(_("No name found."))

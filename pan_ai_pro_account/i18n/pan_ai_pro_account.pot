@@ -1,0 +1,168 @@
+# Translation of Odoo Server.
+# This file contains the translation of the following modules:
+# 	* pan_ai_pro_account
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 19.0-20261215\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-26 23:21+0000\n"
+"PO-Revision-Date: 2026-12-26 23:21+0000\n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: \n"
+"Plural-Forms: \n"
+
+#. module: pan_ai_pro_account
+#. odoo-python
+#: code:addons/pan_ai_pro_account/models/account_move.py:0
+msgid "Addressed to VAT number %s"
+msgstr ""
+
+#. module: pan_ai_pro_account
+#: model:ir.model.fields.selection,name:pan_ai_pro_account.selection__res_company__pan_ai_scan_bills__auto
+msgid "Automatically"
+msgstr ""
+
+#. module: pan_ai_pro_account
+#. odoo-python
+#: code:addons/pan_ai_pro_account/models/account_move.py:0
+msgid "Bank account not known for this vendor: %s"
+msgstr ""
+
+#. module: pan_ai_pro_account
+#. odoo-python
+#: code:addons/pan_ai_pro_account/models/account_move.py:0
+msgid "Bill"
+msgstr ""
+
+#. module: pan_ai_pro_account
+#: model:ir.model.fields,field_description:pan_ai_pro_account.field_account_move__pan_ai_can_scan
+msgid "Can be scanned"
+msgstr ""
+
+#. module: pan_ai_pro_account
+#: model:ir.model,name:pan_ai_pro_account.model_res_company
+msgid "Companies"
+msgstr ""
+
+#. module: pan_ai_pro_account
+#: model:ir.model,name:pan_ai_pro_account.model_res_config_settings
+msgid "Config Settings"
+msgstr ""
+
+#. module: pan_ai_pro_account
+#. odoo-python
+#: code:addons/pan_ai_pro_account/models/account_move.py:0
+msgid "Currency on the document: %s"
+msgstr ""
+
+#. module: pan_ai_pro_account
+#: model:ir.model.fields,field_description:pan_ai_pro_account.field_account_move__display_name
+#: model:ir.model.fields,field_description:pan_ai_pro_account.field_res_company__display_name
+#: model:ir.model.fields,field_description:pan_ai_pro_account.field_res_config_settings__display_name
+msgid "Display Name"
+msgstr ""
+
+#. module: pan_ai_pro_account
+#: model:ir.model.fields.selection,name:pan_ai_pro_account.selection__res_company__pan_ai_scan_bills__no
+msgid "Do Not Scan"
+msgstr ""
+
+#. module: pan_ai_pro_account
+#: model:ir.model.fields,field_description:pan_ai_pro_account.field_account_move__id
+#: model:ir.model.fields,field_description:pan_ai_pro_account.field_res_company__id
+#: model:ir.model.fields,field_description:pan_ai_pro_account.field_res_config_settings__id
+msgid "ID"
+msgstr ""
+
+#. module: pan_ai_pro_account
+#: model:ir.model,name:pan_ai_pro_account.model_account_move
+msgid "Journal Entry"
+msgstr ""
+
+#. module: pan_ai_pro_account
+#. odoo-python
+#: code:addons/pan_ai_pro_account/models/account_move.py:0
+msgid "No purchase tax found for %s"
+msgstr ""
+
+#. module: pan_ai_pro_account
+#. odoo-python
+#: code:addons/pan_ai_pro_account/models/account_move.py:0
+msgid "No total found."
+msgstr ""
+
+#. module: pan_ai_pro_account
+#. odoo-python
+#: code:addons/pan_ai_pro_account/models/account_move.py:0
+msgid "No vendor found."
+msgstr ""
+
+#. module: pan_ai_pro_account
+#: model:ir.model.fields.selection,name:pan_ai_pro_account.selection__res_company__pan_ai_scan_bills__manual
+msgid "On Request"
+msgstr ""
+
+#. module: pan_ai_pro_account
+#. odoo-python
+#: code:addons/pan_ai_pro_account/models/account_move.py:0
+msgid "Other VAT number than the vendor's: %s"
+msgstr ""
+
+#. module: pan_ai_pro_account
+#: model:ir.actions.server,name:pan_ai_pro_account.action_scan
+#: model:ir.model.fields,field_description:pan_ai_pro_account.field_account_move__pan_ai_scan_state
+#: model_terms:ir.ui.view,arch_db:pan_ai_pro_account.view_move_form
+msgid "Scan"
+msgstr ""
+
+#. module: pan_ai_pro_account
+#: model:ir.model.fields,field_description:pan_ai_pro_account.field_res_company__pan_ai_scan_bills
+#: model:ir.model.fields,field_description:pan_ai_pro_account.field_res_config_settings__pan_ai_scan_bills
+#: model_terms:ir.ui.view,arch_db:pan_ai_pro_account.res_config_settings_view_form
+msgid "Scan Vendor Bills"
+msgstr ""
+
+#. module: pan_ai_pro_account
+#. odoo-python
+#: code:addons/pan_ai_pro_account/models/account_move.py:0
+msgid "Tax on the document: %s"
+msgstr ""
+
+#. module: pan_ai_pro_account
+#. odoo-python
+#: code:addons/pan_ai_pro_account/models/account_move.py:0
+msgid "The file holds more than one bill."
+msgstr ""
+
+#. module: pan_ai_pro_account
+#. odoo-python
+#: code:addons/pan_ai_pro_account/models/account_move.py:0
+msgid "This is not a bill."
+msgstr ""
+
+#. module: pan_ai_pro_account
+#: model:ir.model.fields,field_description:pan_ai_pro_account.field_account_move__pan_ai_scan_points
+msgid "To check"
+msgstr ""
+
+#. module: pan_ai_pro_account
+#. odoo-python
+#: code:addons/pan_ai_pro_account/models/account_move.py:0
+msgid "Total on the document: %s"
+msgstr ""
+
+#. module: pan_ai_pro_account
+#. odoo-python
+#: code:addons/pan_ai_pro_account/models/account_move.py:0
+msgid "Unknown vendor: %s"
+msgstr ""
+
+#. module: pan_ai_pro_account
+#. odoo-python
+#: code:addons/pan_ai_pro_account/models/account_move.py:0
+msgid "Vendor Bill %s"
+msgstr ""

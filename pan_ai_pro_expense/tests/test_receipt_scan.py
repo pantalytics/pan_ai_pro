@@ -90,9 +90,20 @@ class TestReceiptScan(BillCase):
         self.assertEqual(self.points(expense), [])
 
     def test_in_another_currency(self):
+        self.euro.rate_ids.unlink()
+        self.env["res.currency.rate"].create(
+            {
+                "currency_id": self.euro.id,
+                "company_id": self.company.id,
+                "name": "2026-11-01",
+                "rate": 0.5,
+            }
+        )
         expense = self.scan(currency="EUR")
         self.assertEqual(expense.currency_id, self.euro)
         self.assertEqual(expense.total_amount_currency, 54.5)
+        self.assertEqual(expense.total_amount, 109)
+        self.assertEqual(expense.sudo().tax_ids, self.tax9)
 
     def test_automatically(self):
         self.company.pan_ai_scan_receipts = "auto"

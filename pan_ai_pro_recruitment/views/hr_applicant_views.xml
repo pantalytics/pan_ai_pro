@@ -12,6 +12,10 @@
                 <field name="pan_ai_scan_state" invisible="1"/>
                 <button name="action_pan_ai_scan" type="object" string="Scan" invisible="not pan_ai_can_scan"/>
             </xpath>
+            <!-- The CV has the name: the form must save without it. -->
+            <xpath expr="//field[@name='partner_name'][@required='1']" position="attributes">
+                <attribute name="required">pan_ai_scan_state == 'done' or (not pan_ai_can_scan and pan_ai_scan_state != 'running')</attribute>
+            </xpath>
             <xpath expr="//form/header" position="after">
                 <div class="alert alert-info mb-0" role="status" invisible="pan_ai_scan_state != 'running'">
                     <widget name="pan_ai_scan_wait"/>
@@ -29,6 +33,6 @@
         <field name="binding_model_id" ref="hr_recruitment.model_hr_applicant"/>
         <field name="binding_view_types">list</field>
         <field name="state">code</field>
-        <field name="code">action = records.action_pan_ai_scan()</field>
+        <field name="code">records.action_pan_ai_scan()</field>
     </record>
 </odoo>

@@ -1,0 +1,324 @@
+# The texts of scanning; the rest of AI Pro is not translated yet.
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 19.0-20261215\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-26 23:21+0000\n"
+"PO-Revision-Date: 2026-12-26 23:21+0000\n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"Language: nl\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: \n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#. module: pan_ai_pro
+#. odoo-python
+#: code:addons/pan_ai_pro/runtime/scan.py:0
+msgid "%(user)s has no access to %(company)s."
+msgstr "%(user)s heeft geen toegang tot %(company)s."
+
+#. module: pan_ai_pro
+#. odoo-python
+#: code:addons/pan_ai_pro/runtime/scan.py:0
+msgid "%s may not change this record."
+msgstr "%s mag dit record niet wijzigen."
+
+#. module: pan_ai_pro
+#. odoo-python
+#: code:addons/pan_ai_pro/runtime/slices.py:0
+msgid "%s refused the key (HTTP %s). Check it in Settings > AI Pro."
+msgstr ""
+"%s weigerde de sleutel (HTTP %s). Controleer hem in Instellingen > AI Pro."
+
+#. module: pan_ai_pro
+#: model:ir.model.fields,field_description:pan_ai_pro.field_pan_ai_scan_mixin__pan_ai_can_scan
+msgid "Can be scanned"
+msgstr "Kan gescand worden"
+
+#. module: pan_ai_pro
+#. odoo-python
+#: code:addons/pan_ai_pro/models/scan_mixin.py:0
+msgid "Hard to read: %s"
+msgstr "Moeilijk leesbaar: %s"
+
+#. module: pan_ai_pro
+#: model:ir.model.fields,field_description:pan_ai_pro.field_pan_ai_agent__is_scanner
+msgid "Is Scanner"
+msgstr "Is scanner"
+
+#. module: pan_ai_pro
+#. odoo-python
+#: code:addons/pan_ai_pro/models/run.py:0
+#: code:addons/pan_ai_pro/runtime/agent.py:0
+msgid "No %s key. Add one in Settings > AI Pro."
+msgstr "Geen %s-sleutel. Voeg er een toe in Instellingen > AI Pro."
+
+#. module: pan_ai_pro
+#. odoo-python
+#: code:addons/pan_ai_pro/models/scan_run.py:0
+msgid "Nobody is set under Scan as in Settings."
+msgstr "Er is niemand ingesteld onder Scannen als in Instellingen."
+
+#. module: pan_ai_pro
+#. odoo-python
+#: code:addons/pan_ai_pro/models/scan_mixin.py:0
+msgid "Not found: %s"
+msgstr "Niet gevonden: %s"
+
+#. module: pan_ai_pro
+#: model:ir.model.fields.selection,name:pan_ai_pro.selection__account_move__pan_ai_scan_state__failed
+#: model:ir.model.fields.selection,name:pan_ai_pro.selection__hr_applicant__pan_ai_scan_state__failed
+#: model:ir.model.fields.selection,name:pan_ai_pro.selection__hr_expense__pan_ai_scan_state__failed
+#: model:ir.model.fields.selection,name:pan_ai_pro.selection__pan_ai_scan_mixin__pan_ai_scan_state__failed
+msgid "Not scanned"
+msgstr "Niet gescand"
+
+#. module: pan_ai_pro
+#. odoo-python
+#: code:addons/pan_ai_pro/models/scan_mixin.py:0
+msgid "Not scanned: %s"
+msgstr "Niet gescand: %s"
+
+#. module: pan_ai_pro
+#. odoo-python
+#: code:addons/pan_ai_pro/runtime/scan.py:0
+msgid "Only a draft can be scanned."
+msgstr "Alleen een concept kan gescand worden."
+
+#. module: pan_ai_pro
+#: model:ir.model.fields,help:pan_ai_pro.field_pan_ai_agent__is_scanner
+msgid "Reads documents. Nobody chats with it or gives it work."
+msgstr "Leest documenten. Niemand chat ermee of geeft het werk."
+
+#. module: pan_ai_pro
+#: model:ir.model,name:pan_ai_pro.model_pan_ai_scan_mixin
+msgid "Record filled from a scanned document"
+msgstr "Record gevuld vanuit een gescand document"
+
+#. module: pan_ai_pro
+#: model:ir.model.fields,field_description:pan_ai_pro.field_pan_ai_scan_mixin__pan_ai_scan_state
+#: model:ir.model.fields.selection,name:pan_ai_pro.selection__pan_ai_run__kind__scan
+#: model:ir.model.fields.selection,name:pan_ai_pro.selection__pan_ai_thread__kind__scan
+msgid "Scan"
+msgstr "Scannen"
+
+#. module: pan_ai_pro
+#: model:ir.model.fields,field_description:pan_ai_pro.field_pan_ai_run__scan_data
+msgid "Scan Data"
+msgstr "Scangegevens"
+
+#. module: pan_ai_pro
+#: model:ir.model.fields,field_description:pan_ai_pro.field_res_company__pan_ai_scan_user_id
+#: model:ir.model.fields,field_description:pan_ai_pro.field_res_config_settings__pan_ai_scan_user_id
+msgid "Scan as"
+msgstr "Scannen als"
+
+#. module: pan_ai_pro
+#: model:ir.model.fields.selection,name:pan_ai_pro.selection__account_move__pan_ai_scan_state__done
+#: model:ir.model.fields.selection,name:pan_ai_pro.selection__hr_applicant__pan_ai_scan_state__done
+#: model:ir.model.fields.selection,name:pan_ai_pro.selection__hr_expense__pan_ai_scan_state__done
+#: model:ir.model.fields.selection,name:pan_ai_pro.selection__pan_ai_scan_mixin__pan_ai_scan_state__done
+msgid "Scanned"
+msgstr "Gescand"
+
+#. module: pan_ai_pro
+#. odoo-python
+#: code:addons/pan_ai_pro/runtime/scan.py:0
+msgid "Scanned from %s"
+msgstr "Gescand uit %s"
+
+#. module: pan_ai_pro
+#. odoo-javascript
+#: code:addons/pan_ai_pro/static/src/scan/scan_wait.js:0
+#: model:ir.model.fields.selection,name:pan_ai_pro.selection__account_move__pan_ai_scan_state__running
+#: model:ir.model.fields.selection,name:pan_ai_pro.selection__hr_applicant__pan_ai_scan_state__running
+#: model:ir.model.fields.selection,name:pan_ai_pro.selection__hr_expense__pan_ai_scan_state__running
+#: model:ir.model.fields.selection,name:pan_ai_pro.selection__pan_ai_scan_mixin__pan_ai_scan_state__running
+msgid "Scanning"
+msgstr "Bezig met scannen"
+
+#. module: pan_ai_pro
+#: model_terms:ir.ui.view,arch_db:pan_ai_pro.view_run_search
+msgid "Scans"
+msgstr "Scans"
+
+#. module: pan_ai_pro
+#. odoo-python
+#: code:addons/pan_ai_pro/runtime/scan.py:0
+#: code:addons/pan_ai_pro/runtime/slices.py:0
+msgid "Something went wrong. The server log for run %s has the details."
+msgstr "Er ging iets mis. De details staan in het serverlog bij run %s."
+
+#. module: pan_ai_pro
+#. odoo-python
+#: code:addons/pan_ai_pro/runtime/slices.py:0
+msgid "The %s key has no credit left. Top it up at %s."
+msgstr "De %s-sleutel heeft geen tegoed meer. Vul het aan op %s."
+
+#. module: pan_ai_pro
+#. odoo-python
+#: code:addons/pan_ai_pro/runtime/document.py:0
+msgid "The PDF has a password."
+msgstr "De PDF heeft een wachtwoord."
+
+#. module: pan_ai_pro
+#. odoo-python
+#: code:addons/pan_ai_pro/runtime/document.py:0
+msgid "The PDF has more than %s pages."
+msgstr "De PDF heeft meer dan %s pagina's."
+
+#. module: pan_ai_pro
+#. odoo-python
+#: code:addons/pan_ai_pro/runtime/document.py:0
+msgid "The PDF has no pages."
+msgstr "De PDF heeft geen pagina's."
+
+#. module: pan_ai_pro
+#. odoo-python
+#: code:addons/pan_ai_pro/runtime/document.py:0
+msgid "The PDF is damaged."
+msgstr "De PDF is beschadigd."
+
+#. module: pan_ai_pro
+#. odoo-python
+#: code:addons/pan_ai_pro/models/scan_run.py:0
+msgid "The agent %s is archived."
+msgstr "De agent %s is gearchiveerd."
+
+#. module: pan_ai_pro
+#. odoo-python
+#: code:addons/pan_ai_pro/runtime/document.py:0
+msgid "The document has no text."
+msgstr "Het document heeft geen tekst."
+
+#. module: pan_ai_pro
+#. odoo-python
+#: code:addons/pan_ai_pro/runtime/document.py:0
+msgid "The document is damaged."
+msgstr "Het document is beschadigd."
+
+#. module: pan_ai_pro
+#. odoo-python
+#: code:addons/pan_ai_pro/runtime/scan.py:0
+msgid "The document is too long for the agent's token limit."
+msgstr "Het document is te lang voor de tokenlimiet van de agent."
+
+#. module: pan_ai_pro
+#. odoo-python
+#: code:addons/pan_ai_pro/runtime/document.py:0
+msgid "The file is empty."
+msgstr "Het bestand is leeg."
+
+#. module: pan_ai_pro
+#. odoo-python
+#: code:addons/pan_ai_pro/runtime/document.py:0
+msgid "The file is larger than %s MB."
+msgstr "Het bestand is groter dan %s MB."
+
+#. module: pan_ai_pro
+#. odoo-python
+#: code:addons/pan_ai_pro/runtime/document.py:0
+msgid "The image is damaged."
+msgstr "De afbeelding is beschadigd."
+
+#. module: pan_ai_pro
+#. odoo-python
+#: code:addons/pan_ai_pro/runtime/document.py:0
+msgid "The image is too large."
+msgstr "De afbeelding is te groot."
+
+#. module: pan_ai_pro
+#. odoo-python
+#: code:addons/pan_ai_pro/models/scan_run.py:0
+msgid "The limit of %s scans a day is reached."
+msgstr "De limiet van %s scans per dag is bereikt."
+
+#. module: pan_ai_pro
+#. odoo-python
+#: code:addons/pan_ai_pro/runtime/slices.py:0
+msgid "The model answered with an error (HTTP %s). Try again in a minute."
+msgstr ""
+"Het model gaf een fout (HTTP %s). Probeer het over een minuut opnieuw."
+
+#. module: pan_ai_pro
+#. odoo-python
+#: code:addons/pan_ai_pro/runtime/scan.py:0
+msgid "The model could not be reached."
+msgstr "Het model was niet bereikbaar."
+
+#. module: pan_ai_pro
+#. odoo-python
+#: code:addons/pan_ai_pro/runtime/scan.py:0
+msgid "The model did not answer in time."
+msgstr "Het model antwoordde niet op tijd."
+
+#. module: pan_ai_pro
+#. odoo-python
+#: code:addons/pan_ai_pro/runtime/scan.py:0
+msgid "The model gave no usable answer."
+msgstr "Het model gaf geen bruikbaar antwoord."
+
+#. module: pan_ai_pro
+#. odoo-python
+#: code:addons/pan_ai_pro/runtime/scan.py:0
+msgid "The record was changed during the scan. Scan it again."
+msgstr "Het record is tijdens het scannen gewijzigd. Scan het opnieuw."
+
+#. module: pan_ai_pro
+#. odoo-python
+#: code:addons/pan_ai_pro/models/scan_run.py:0
+#: code:addons/pan_ai_pro/runtime/scan.py:0
+msgid "The record was deleted."
+msgstr "Het record is verwijderd."
+
+#. module: pan_ai_pro
+#. odoo-python
+#: code:addons/pan_ai_pro/runtime/scan.py:0
+msgid "There is no file to scan."
+msgstr "Er is geen bestand om te scannen."
+
+#. module: pan_ai_pro
+#. odoo-python
+#: code:addons/pan_ai_pro/models/scan_mixin.py:0
+msgid "There is nothing to scan."
+msgstr "Er is niets om te scannen."
+
+#. module: pan_ai_pro
+#. odoo-python
+#: code:addons/pan_ai_pro/runtime/document.py:0
+msgid "This type of file cannot be scanned."
+msgstr "Dit type bestand kan niet gescand worden."
+
+#. module: pan_ai_pro
+#: model:ir.model.fields,field_description:pan_ai_pro.field_pan_ai_scan_mixin__pan_ai_scan_points
+msgid "To check"
+msgstr "Te controleren"
+
+#. module: pan_ai_pro
+#: model:ir.model.fields,help:pan_ai_pro.field_pan_ai_run__scan_data
+msgid "What a scan read and the record does not show; goes with the run."
+msgstr "Wat een scan las en het record niet toont; verdwijnt met de run."
+
+#. module: pan_ai_pro
+#: model:ir.model.fields,help:pan_ai_pro.field_res_company__pan_ai_scan_user_id
+#: model:ir.model.fields,help:pan_ai_pro.field_res_config_settings__pan_ai_scan_user_id
+msgid ""
+"Whose access rights a scan carries when a document came in by mail or from "
+"the website."
+msgstr ""
+"Wiens toegangsrechten een scan heeft als een document per mail of via de "
+"website binnenkwam."
+
+#. module: pan_ai_pro
+#. odoo-python
+#: code:addons/pan_ai_pro/models/run.py:0
+msgid "You may not use the agent %s."
+msgstr "Je mag de agent %s niet gebruiken."
+
+#. module: pan_ai_pro
+#. odoo-python
+#: code:addons/pan_ai_pro/models/run.py:0
+msgid "You reached the hourly limit of %s. Try again later."
+msgstr "Je hebt de limiet van %s per uur bereikt. Probeer het later opnieuw."

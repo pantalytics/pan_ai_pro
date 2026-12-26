@@ -29,7 +29,8 @@ It runs on the customer's own key, like everything in AI Pro.
    `pan_ai_pro_recruitment`, that install themselves, as
    `pan_ai_pro_enterprise` does. AI Pro must not depend on Accounting. Skills
    are a check for the field, not a fourth module. A database that has the
-   apps already gets the modules once, in the 2.17.0 migration.
+   apps already gets the modules once, in the 2.17.0 migration. The expense
+   module builds on the account module: the same vendor and tax lookup.
 3. **One agent, Document scanner.** Its form is where an administrator picks
    the model, adds instructions and sees the limits. It is no chat partner:
    the pickers and "the first agent" skip it. Default Claude Sonnet, first in
@@ -70,9 +71,11 @@ It runs on the customer's own key, like everything in AI Pro.
     is a tax with an effect of 0%.
 13. **No judging of people.** The CV schema has contact details and skill
     names. No score, summary, age, gender or photo. A skill gets the default
-    level of its type, not a guess.
-14. **A ceiling.** At most 500 scans started by mail or upload per company per
-    day (`pan_ai.scans_per_day`), against a mailbox that is flooded.
+    level of its type, not a guess. Odoo joins an applicant to the contact
+    with the same mail address and writes on it, so an address that belongs to
+    a contact with another name is shown, not filled in.
+14. **A ceiling.** At most 500 scans started by mail or upload per day, in the
+    whole database (`pan_ai.scans_per_day`), against a mailbox that is flooded.
 
 ## Scenarios
 

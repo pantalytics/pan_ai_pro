@@ -67,6 +67,14 @@ jobs:
             -i pan_ai_pro --test-enable --test-tags /pan_ai_pro --stop-after-init --without-demo=all \
             --log-level=test 2>&1 | tee odoo-tests.log
           grep -qE "0 failed, 0 error\(s\)" odoo-tests.log
+      - name: Add the scanning modules and run theirs
+        run: |
+          /opt/venv/bin/python /usr/bin/odoo -d ci --db_host=postgres --db_user=odoo --db_password=odoo \
+            --addons-path=/usr/lib/python3/dist-packages/odoo/addons,$GITHUB_WORKSPACE \
+            -i pan_ai_pro_account,pan_ai_pro_expense,pan_ai_pro_recruitment,hr_recruitment_skills,purchase \
+            --test-enable --test-tags /pan_ai_pro_account,/pan_ai_pro_expense,/pan_ai_pro_recruitment \
+            --stop-after-init --without-demo=all --log-level=test 2>&1 | tee odoo-scan-tests.log
+          grep -qE "0 failed, 0 error\(s\)" odoo-scan-tests.log
       - name: Browser check against a real server and the stubs
         run: |
           /opt/pw/bin/python -m playwright install --with-deps chromium
@@ -107,6 +115,7 @@ jobs:
             browser.json
             odoo-server.log
             odoo-tests.log
+            odoo-scan-tests.log
             odoo-server.log
 
   # What is about to land, against what customers run now: the release gate all

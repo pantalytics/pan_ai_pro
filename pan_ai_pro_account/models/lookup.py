@@ -48,8 +48,9 @@ def account_field(env):
 
 
 def _one(partners, company):
-    """The one company behind these contacts, and never our own."""
-    found = partners.commercial_partner_id - company.sudo().partner_id
+    """The one company behind these contacts: never our own, and not one that
+    is archived, whose bank account may still be there."""
+    found = partners.commercial_partner_id.filtered("active") - company.sudo().partner_id
     return found if len(found) == 1 else found.browse()
 
 

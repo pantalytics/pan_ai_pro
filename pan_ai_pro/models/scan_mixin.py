@@ -31,7 +31,7 @@ class ScanMixin(models.AbstractModel):
         string="Scan",
         compute="_compute_pan_ai_scan_state",
     )
-    pan_ai_can_scan = fields.Boolean(compute="_compute_pan_ai_scan_state")
+    pan_ai_can_scan = fields.Boolean(string="Can be scanned", compute="_compute_pan_ai_scan_state")
     pan_ai_scan_points = fields.Html(
         string="To check", compute="_compute_pan_ai_scan_points", sanitize=False
     )

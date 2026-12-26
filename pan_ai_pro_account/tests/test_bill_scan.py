@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: Elastic-2.0
 """A bill from file to draft."""
 
+import io
 from datetime import date, timedelta
 
 from odoo import fields
@@ -10,6 +11,7 @@ from odoo.addons.pan_ai_pro.tests.scan_common import pdf_bytes
 from odoo.exceptions import UserError
 from odoo.tests import tagged
 from odoo.tools import mute_logger
+from odoo.tools.pdf import OdooPdfFileWriter
 
 from .common import BILL, BillCase
 
@@ -247,9 +249,19 @@ class TestBillScan(BillCase):
         self.company.partner_id.country_id = self.env.ref("base.be")
         source.partner_id.write({"vat": "BE0202239951", "country_id": self.env.ref("base.be").id})
         xml, _errors = self.env["account.edi.xml.ubl_bis3"]._export_invoice(source)
-        move = self.upload(xml, "bill.xml", "application/xml")
-        self.assertTrue(move.invoice_line_ids)
-        self.assertFalse(self.scans(move))
+        writer = OdooPdfFileWriter()
+        writer.add_blank_page(width=200, height=200)
+        writer.addAttachment("factur-x.xml", xml, subtype="text/xml")
+        inside = io.BytesIO()
+        writer.write(inside)
+        for name, raw, mimetype in (
+            ("bill.xml", xml, "application/xml"),
+            ("bill.pdf", inside.getvalue(), "application/pdf"),
+        ):
+            with self.subTest(name=name):
+                move = self.upload(raw, name, mimetype)
+                self.assertTrue(move.invoice_line_ids)
+                self.assertFalse(self.scans(move))
         self.assertFalse(self.provider.requests)
 
     # ---- when it does not work ---------------------------------------------

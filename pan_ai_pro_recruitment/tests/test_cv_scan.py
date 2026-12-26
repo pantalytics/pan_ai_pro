@@ -108,6 +108,16 @@ class TestCvScan(ScanTools, TransactionCase):
         self.assertNotEqual(applicant.partner_id, customer)
         self.assertIn("Email on the CV: robin@example.com", self.points(applicant))
 
+    def test_somebody_who_applies_again(self):
+        first = self.scan()
+        contact = first.partner_id
+        self.assertTrue(contact)
+        second = self.scan(phone="+31 6 99999999")
+        self.assertEqual(second.email_from, "robin@example.com")
+        self.assertEqual(second.partner_id, contact)
+        self.assertEqual(contact.phone, "+31 6 12345678")
+        self.assertIn("Phone on the CV: +31 6 99999999", self.points(second))
+
     def test_links_that_are_not_linkedin(self):
         for value in (
             "javascript:alert(1)",

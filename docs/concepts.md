@@ -11,6 +11,7 @@ names, so a developer can read its documentation and recognise every record.
 | Tool | One thing an agent can do, like search records or create one | `Tool` | `pan_ai.tool` |
 | Conversation | Everything said with an agent about one subject, kept so the agent remembers | conversation (message history) | `pan_ai.thread` |
 | Activity, a run | One question to one answer, with the tools it called, the tokens and the cost | `agent.run()` | `pan_ai.run` |
+| Scan | A bill, receipt or CV read into its draft, by the agent Document scanner. A run like any other | `agent.run()` with an output type | `pan_ai.run`, kind `scan` |
 
 ## Three levels
 

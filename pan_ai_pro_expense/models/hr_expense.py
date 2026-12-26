@@ -116,9 +116,10 @@ class HrExpense(models.Model):
 
     def _pan_ai_scan_amount(self, receipt, kept):
         currency = self.env["res.currency"].search([("name", "=", receipt.currency)])
-        if receipt.currency and currency and currency != self.currency_id:
-            self.currency_id = currency
-        self.total_amount_currency = abs(receipt.total)
+        currency = currency if receipt.currency and currency else self.currency_id
+        # The currency in the same write, changed or not: that is what makes
+        # Odoo take the day's rate. The amount alone gives a rate of 0.
+        self.write({"currency_id": currency.id, "total_amount_currency": abs(receipt.total)})
         rates = receipt.tax_percents
         if not rates and receipt.total_tax is None:
             return  # the receipt does not say: the category's own tax stays
