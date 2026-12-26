@@ -24,7 +24,7 @@ from pydantic_ai.exceptions import (
 )
 from pydantic_ai.messages import ModelResponse
 
-from odoo import _, api, fields
+from odoo import api, fields
 from odoo.exceptions import AccessError, UserError
 
 from ..tools import commit
@@ -51,7 +51,8 @@ class Refused(UserError):
 
 def run_scan(run, token, where):
     """Serve the claimed scan `run`. Never raises: every outcome lands on it."""
-    run = run.sudo()
+    # What is said about a scan is said in the language of who it runs as.
+    run = run.sudo().with_context(lang=run.sudo().user_id.lang)
     started = time.monotonic()
     messages = []
     try:
@@ -62,7 +63,7 @@ def run_scan(run, token, where):
             record = _record(run)
             attachment = record._pan_ai_scan_attachment()
             if not attachment:
-                raise UserError(_("There is no file to scan."))
+                raise UserError(run.env._("There is no file to scan."))
             content = document.read(attachment, word=record._pan_ai_scan_word)
             agent = _agent(run, record)
         except UserError as error:
@@ -92,12 +93,14 @@ def _record(run):
     Model = run.env.get(thread.res_model)
     record = Model.sudo().browse(thread.res_id).exists() if Model is not None else None
     if not record:
-        raise UserError(_("The record was deleted."))
+        raise UserError(run.env._("The record was deleted."))
     user = run.user_id
     company = record.company_id or user.company_id
     if company not in user.company_ids:
         raise UserError(
-            _("%(user)s has no access to %(company)s.", user=user.name, company=company.name)
+            run.env._(
+                "%(user)s has no access to %(company)s.", user=user.name, company=company.name
+            )
         )
     context = {
         "lang": user.lang or "en_US",
@@ -106,9 +109,9 @@ def _record(run):
     }
     record = record.with_env(api.Environment(run.env.cr, user.id, context))
     if not record.has_access("write"):
-        raise UserError(_("%s may not change this record.", user.name))
+        raise UserError(run.env._("%s may not change this record.", user.name))
     if not record._pan_ai_scan_open():
-        raise UserError(_("Only a draft can be scanned."))
+        raise UserError(run.env._("Only a draft can be scanned."))
     return record
 
 
@@ -160,10 +163,10 @@ def _apply(run, token, record, attachment, output):
             with record.env.cr.savepoint():
                 record.invalidate_recordset()
                 if not record._pan_ai_scan_open():
-                    raise Refused(_("Only a draft can be scanned."))
+                    raise Refused(run.env._("Only a draft can be scanned."))
                 kept = record._pan_ai_scan_fill(output)
                 record._message_log(
-                    body=_("Scanned from %s", attachment.name or ""),
+                    body=run.env._("Scanned from %s", attachment.name or ""),
                     author_id=run.agent_id.partner_id.id,
                 )
                 run.scan_data = kept
@@ -180,26 +183,26 @@ def _reason(run, error):
     if isinstance(error, Refused):
         return str(error), error.code
     if isinstance(error, TimeoutError):
-        return _("The model did not answer in time."), "timeout"
+        return run.env._("The model did not answer in time."), "timeout"
     if isinstance(error, ModelHTTPError):
         return slices._model_error(error.status_code, run.agent_id.model_id), "model"
     if isinstance(error, ModelAPIError):
-        return _("The model could not be reached."), "model"
+        return run.env._("The model could not be reached."), "model"
     if isinstance(error, UsageLimitExceeded):
-        return _("The document is too long for the agent's token limit."), "limit"
+        return run.env._("The document is too long for the agent's token limit."), "limit"
     if isinstance(error, UnexpectedModelBehavior):
         _logger.warning("[AI Pro] scan %s: unusable answer: %s", run.id, type(error).__name__)
-        return _("The model gave no usable answer."), "model"
+        return run.env._("The model gave no usable answer."), "model"
     if isinstance(error, psycopg2.errors.SerializationFailure):
-        return _("The record was changed during the scan. Scan it again."), "other"
+        return run.env._("The record was changed during the scan. Scan it again."), "other"
     if isinstance(error, AccessError):
         _logger.info("[AI Pro] scan %s: %s", run.id, error, exc_info=error)
-        return _("%s may not change this record.", run.user_id.name), "other"
+        return run.env._("%s may not change this record.", run.user_id.name), "other"
     if isinstance(error, UserError):
         return str(error), "other"
     _logger.exception("[AI Pro] scan %s failed", run.id, exc_info=error)
     return (
-        _("Something went wrong. The server log for run %s has the details.", run.id),
+        run.env._("Something went wrong. The server log for run %s has the details.", run.id),
         "other",
     )
 
