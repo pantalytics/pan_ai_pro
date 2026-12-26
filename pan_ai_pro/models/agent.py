@@ -117,6 +117,10 @@ class Agent(models.Model):
     )
     web_search_max_uses = fields.Integer(string="Searches per answer", default=3)
 
+    is_scanner = fields.Boolean(
+        readonly=True, copy=False, help="Reads documents. Nobody chats with it or gives it work."
+    )
+
     # usage_limits, per run
     request_limit = fields.Integer(default=25, help="Model requests per run, across slices.")
     total_tokens_limit = fields.Integer(
@@ -264,11 +268,11 @@ class Agent(models.Model):
                     _("Limits must be at least 1 request, 1000 tokens and 10 seconds.")
                 )
 
-    @api.depends("toolset_ids.active", "web_search")
+    @api.depends("toolset_ids.active", "web_search", "is_scanner")
     def _compute_status(self):
         for agent in self:
             has_tools = agent.web_search or agent.toolset_ids.filtered("active")
-            agent.status = "ready" if has_tools else "no_tools"
+            agent.status = "ready" if has_tools or agent.is_scanner else "no_tools"
 
     @api.depends(
         "instructions", "toolset_ids.name", "web_search", "group_ids.name", "run_as", "user_id.name"

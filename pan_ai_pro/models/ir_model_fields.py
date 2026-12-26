@@ -51,7 +51,11 @@ class IrModelFields(models.Model):
         help="What the agent should put in this field; {{ object.name }} and other fields are filled in and watched.",
     )
     pan_ai_agent_id = fields.Many2one(
-        "pan_ai.agent", string="AI agent", ondelete="set null", help="Empty: the first agent."
+        "pan_ai.agent",
+        string="AI agent",
+        ondelete="set null",
+        domain="[('is_scanner', '=', False)]",
+        help="Empty: the first agent.",
     )
     pan_ai_auto_fill = fields.Boolean(string="Auto fill", help="Fill empty records nightly.")
     pan_ai_auto_update = fields.Boolean(

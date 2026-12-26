@@ -30,7 +30,12 @@ class IrActionsServer(models.Model):
     state = fields.Selection(
         selection_add=[("pan_ai_run", "Run AI agent")], ondelete={"pan_ai_run": "cascade"}
     )
-    pan_ai_agent_id = fields.Many2one("pan_ai.agent", string="Agent", ondelete="restrict")
+    pan_ai_agent_id = fields.Many2one(
+        "pan_ai.agent",
+        string="Agent",
+        ondelete="restrict",
+        domain="[('is_scanner', '=', False)]",
+    )
     pan_ai_prompt = fields.Text(
         string="Prompt",
         help="Inline template: {{ object.name }}, {{ object.partner_id.email }}. Without a record, plain text.",

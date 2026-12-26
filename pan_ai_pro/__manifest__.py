@@ -54,6 +54,14 @@ Put a prompt on any stored field and the agent fills it. Auto fill empty
 records, auto update values whose inputs changed, and a value a person typed
 stays. On Enterprise, Odoo's own AI fields run on AI Pro's agents.
 
+Scanning
+--------
+Vendor bills, expense receipts and CVs fill their own draft, from a mail or
+an upload. A total that does not add up, an unknown vendor or bank account is
+shown on the draft. Bills are never posted by it. Set it per company to Do
+Not Scan, On Request or Automatically, in the settings of Accounting,
+Expenses and Recruitment.
+
 Control
 -------
 Every run is logged with its tokens and cost. Limits per run and per user,
@@ -66,7 +74,7 @@ Requires a connection to Pantalytics
     "website": "https://github.com/pantalytics/pan_ai_pro",
     "support": "rutger@pantalytics.com",
     "category": "Productivity",
-    "version": "2.16.0",
+    "version": "2.17.0",
     "license": "Other proprietary",
     "external_dependencies": {
         "python": ["pydantic-ai-slim", "markdown2", "cryptography", "requests"]
@@ -78,6 +86,7 @@ Requires a connection to Pantalytics
         "data/model.xml",
         "data/tools.xml",
         "data/agent.xml",
+        "data/scanner.xml",
         "data/ir_cron.xml",
         "views/model_views.xml",
         "views/toolset_views.xml",
@@ -95,6 +104,7 @@ Requires a connection to Pantalytics
         "web.assets_backend": [
             "pan_ai_pro/static/src/agent/**/*",
             "pan_ai_pro/static/src/chat/**/*",
+            "pan_ai_pro/static/src/scan/**/*",
             "pan_ai_pro/static/src/settings/**/*",
         ],
     },

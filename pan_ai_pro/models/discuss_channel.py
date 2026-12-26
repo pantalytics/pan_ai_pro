@@ -88,7 +88,8 @@ class DiscussChannel(models.Model):
             thread = channel._pan_ai_thread()
             agent_id = thread.agent_id.id if thread else None
         if not agent_id:
-            agents = self.env["pan_ai.agent"].search([], limit=50).filtered(lambda a: a.may_use())
+            agents = self.env["pan_ai.agent"].search([("is_scanner", "=", False)], limit=50)
+            agents = agents.filtered(lambda a: a.may_use())
             if not agents:
                 raise UserError(_("No agent is open to you. Ask an administrator."))
             agent_id = agents[0].id
@@ -99,7 +100,8 @@ class DiscussChannel(models.Model):
         """The agents this person may chat with, for the picker."""
         return [
             {"id": a.id, "name": a.name, "description": a.description or ""}
-            for a in self.env["pan_ai.agent"].search([]).filtered(lambda a: a.may_use())
+            for a in self.env["pan_ai.agent"].search([("is_scanner", "=", False)])
+            if a.may_use()
         ]
 
     def _get_allowed_message_partner_ids(self, partner_ids):

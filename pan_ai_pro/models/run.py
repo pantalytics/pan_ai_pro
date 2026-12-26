@@ -99,6 +99,7 @@ class Run(models.Model):
             ("scheduled", "Scheduled"),
             ("triggered", "Triggered"),
             ("continuous", "Continuous"),
+            ("scan", "Scan"),
         ],
         required=True,
         default="chat",
@@ -336,14 +337,17 @@ class Run(models.Model):
             # Round robin: every claimable run gets one slice before the
             # list is read again, so one long run never starves the rest.
             # Least recently served first: a paused run keeps its heartbeat,
-            # a run nobody touched has none.
-            for run in self.sudo().search(
+            # a run nobody touched has none. Scans go last, one per look.
+            runs = self.sudo().search(
                 self._claimable_domain() + [("worker", "!=", FILL_WORKER)],
                 order="heartbeat_at asc nulls first, id",
-            ):
+            )
+            for run in runs.sorted(lambda r: r.kind == "scan"):
                 if not in_budget():
                     break
                 ran = run._run_now("cron") or ran
+                if ran and run.kind == "scan":
+                    break
             if not ran:
                 return
         self._wake_worker()
@@ -369,12 +373,14 @@ class Run(models.Model):
         from ..runtime import stream
 
         for run in self.sudo().search(self._claimable_domain()):
-            limit = run.agent_id.time_limit
             last = run.heartbeat_at or run.started_at
-            if last < fields.Datetime.now() - timedelta(seconds=limit * 2):
+            if last < fields.Datetime.now() - timedelta(seconds=run._stuck_after()):
                 error = _("Stopped: nobody picked the run up in time.")
                 run._finish("failed", error=error, code="stuck")
                 stream.finish_outside(run, "failed", error=error)
+
+    def _stuck_after(self):
+        return self.agent_id.time_limit * 2
 
     # ---- the person's buttons ----------------------------------------
 
