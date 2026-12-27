@@ -65,7 +65,7 @@ It runs on the customer's own key, like everything in AI Pro.
     kept on the run and follows its retention (90 days), and goes at once when
     the record is deleted; nothing is added to the bill's own table. For a CV
     only what found no place is kept. Confirming several bills from the list
-    passes the form by, so Odoo's own dialog names the ones with points.
+    passes the form by, so one with points gets Odoo's own dialog, which names it.
 12. **Taxes by what they do.** The rate is on paper, the tax is not. Among the
     company's purchase taxes with that effect we take the vendor's last one,
     then the company's default, then the EN 16931 category where Odoo has it.

@@ -104,10 +104,12 @@ class TestBillScan(BillCase):
 
     def test_confirming_from_the_list_names_the_doubtful(self):
         good, bad = self.scan(), self.scan(number="2", total=80.0)
-        Wizard = self.env["validate.account.move"].with_context(
-            active_model="account.move", active_ids=(good | bad).ids
-        )
-        self.assertEqual(Wizard.create({}).pan_ai_scan_move_ids, bad)
+        action = (good | bad).action_validate_moves_with_confirmation()
+        self.assertEqual((good.state, bad.state), ("posted", "draft"))
+        wizard = self.env["validate.account.move"].browse(action["res_id"])
+        self.assertEqual(wizard.pan_ai_scan_move_ids, bad)
+        wizard.validate_move()
+        self.assertEqual(bad.state, "posted")
 
     def test_a_deleted_bill_leaves_nothing_to_read(self):
         move = self.scan()

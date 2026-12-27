@@ -234,6 +234,12 @@ class AccountMove(models.Model):
             with self._get_edi_creation():
                 lines[0].amount_currency += -difference if self.is_inbound() else difference
 
+    def _get_moves_requiring_confirmation(self):
+        """From a list Odoo confirms without the form where the points stand:
+        a bill that has them gets the dialog too, which names it."""
+        doubtful = self.filtered(lambda move: move._pan_ai_scan_open() and move.pan_ai_scan_points)
+        return super()._get_moves_requiring_confirmation() | doubtful
+
     # ---- what to look at ------------------------------------------------------
 
     @api.depends(
