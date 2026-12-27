@@ -318,15 +318,19 @@ class AccountMove(models.Model):
         if data["total"] is None:
             points.append(_("No total found."))
         elif not currency.is_zero(self.amount_total - abs(data["total"])):
-            points.append(_("Total on the document: %s", currency.format(abs(data["total"]))))
+            points.append(
+                _("Total on the document: %s", self._pan_ai_scan_money(data, abs(data["total"])))
+            )
         elif data["total_tax"] is not None and not currency.is_zero(
             abs(self.amount_tax) - abs(data["total_tax"])
         ):
-            points.append(_("Tax on the document: %s", currency.format(abs(data["total_tax"]))))
+            points.append(
+                _("Tax on the document: %s", self._pan_ai_scan_money(data, abs(data["total_tax"])))
+            )
         elif data["total_untaxed"] is not None and not currency.is_zero(
             self.amount_untaxed - abs(data["total_untaxed"])
         ):
-            amount = currency.format(abs(data["total_untaxed"]))
+            amount = self._pan_ai_scan_money(data, abs(data["total_untaxed"]))
             points.append(_("Untaxed amount on the document: %s", amount))
         return points
 

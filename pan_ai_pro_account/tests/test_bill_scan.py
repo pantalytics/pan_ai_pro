@@ -207,9 +207,10 @@ class TestBillScan(BillCase):
         self.env["res.currency"].with_context(active_test=False).search(
             [("name", "=", "JPY")]
         ).active = False
-        move = self.scan(currency="JPY")
+        move = self.scan(currency="JPY", total=80.0)
         self.assertEqual(move.currency_id, self.company.currency_id)
         self.assertIn("Currency on the document: JPY", self.points(move))
+        self.assertIn("Total on the document: JPY 80.00", self.points(move))
 
     def test_addressed_to_somebody_else(self):
         self.company.vat = "US12345671"

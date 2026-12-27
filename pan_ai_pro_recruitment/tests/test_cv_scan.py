@@ -7,7 +7,7 @@ import json
 import zipfile
 
 from odoo.addons.pan_ai_pro.runtime.document import DOCX
-from odoo.addons.pan_ai_pro.tests.scan_common import ScanTools
+from odoo.addons.pan_ai_pro.tests.scan_common import ScanTools, pdf_bytes
 from odoo.tests import TransactionCase, new_test_user, tagged
 
 from ..models.hr_applicant import linkedin_url
@@ -168,6 +168,29 @@ class TestCvScan(ScanTools, TransactionCase):
         self.assertEqual((run.status, run.user_id), ("ok", self.recruiter), run.error)
         self.assertIn("robin@example.com", applicant.email_from)
         self.assertEqual(applicant.partner_phone, "+31 6 12345678")
+
+    def test_a_cv_from_the_website(self):
+        """What website's form does: a visitor's applicant, then the file, then
+        a note with the file on it. No main attachment."""
+        self.company.pan_ai_scan_cvs = "auto"
+        self.company.pan_ai_scan_user_id = self.recruiter
+        visitor = self.env["hr.applicant"].with_user(self.env.ref("base.public_user")).sudo()
+        applicant = visitor.create({"partner_name": "Robin Voorbeeld", "job_id": self.job.id})
+        file = visitor.env["ir.attachment"].create(
+            {
+                "name": "cv.pdf",
+                "raw": pdf_bytes(),
+                "res_model": "hr.applicant",
+                "res_id": applicant.id,
+            }
+        )
+        applicant._message_log(
+            attachment_ids=[(6, 0, file.ids)], body="Attached files", message_type="comment"
+        )
+        self.assertFalse(applicant.message_main_attachment_id)
+        applicant = applicant.with_user(self.recruiter).sudo(False)
+        self.serve(applicant, CV)
+        self.assertEqual(applicant.linkedin_profile, "https://www.linkedin.com/in/robin-voorbeeld")
 
     def forwarded(self):
         """A mail from a colleague, with somebody's CV."""

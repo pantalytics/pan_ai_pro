@@ -189,7 +189,9 @@ class ScanMixin(models.AbstractModel):
         user = self.env.user
         if user.active and not user.share and not user._is_superuser():
             return user
-        return (self.company_id or self.env.company).sudo().pan_ai_scan_user_id.sudo(False)
+        user = (self.company_id or self.env.company).sudo().pan_ai_scan_user_id
+        # As themselves: a visitor of the website may not ask for their groups.
+        return user.with_user(user) if user else user
 
     @api.model
     def _pan_ai_scan_uncertain(self, data, labels):
@@ -211,6 +213,13 @@ class ScanMixin(models.AbstractModel):
             if not data.get(name) and not self[field]
         ]
         return [_("Not found: %s", ", ".join(dict.fromkeys(names)))] if names else []
+
+    def _pan_ai_scan_money(self, data, amount):
+        """An amount of the document, in the document's currency."""
+        currency = self.currency_id
+        if data["currency"] and data["currency"] != currency.name:
+            return f"{data['currency']} {amount:.2f}"
+        return currency.format(amount)
 
     @api.model
     def _pan_ai_scan_future(self, day):

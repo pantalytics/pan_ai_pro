@@ -82,13 +82,19 @@ class HrApplicant(models.Model):
     # ---- it came in ----------------------------------------------------------
 
     def _message_set_main_attachment_id(self, *args, **kwargs):
-        """Every way a CV reaches an applicant ends here: the website, a mail,
-        a file in the chatter."""
+        """A mail and a file in the chatter end here."""
         before = self.message_main_attachment_id
         result = super()._message_set_main_attachment_id(*args, **kwargs)
         if self.message_main_attachment_id != before:
             self._pan_ai_scan_auto()
         return result
+
+    def _message_log(self, *, attachment_ids=False, **kwargs):
+        """The website's form logs its files and sets no main attachment."""
+        message = super()._message_log(attachment_ids=attachment_ids, **kwargs)
+        if attachment_ids:
+            self._pan_ai_scan_auto()
+        return message
 
     # ---- filling --------------------------------------------------------------
 

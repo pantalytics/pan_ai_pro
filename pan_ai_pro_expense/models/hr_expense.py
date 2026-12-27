@@ -155,13 +155,17 @@ class HrExpense(models.Model):
         if data["total"] is None:
             points.append(_("No total found."))
         elif not currency.is_zero(self.total_amount_currency - data["total"]):
-            points.append(_("Total on the document: %s", currency.format(data["total"])))
+            points.append(
+                _("Total on the document: %s", self._pan_ai_scan_money(data, data["total"]))
+            )
         elif (
             data["total_tax"] is not None
             and self.tax_ids
             and abs(self.tax_amount_currency - abs(data["total_tax"])) > 0.05
         ):
-            points.append(_("Tax on the document: %s", currency.format(abs(data["total_tax"]))))
+            points.append(
+                _("Tax on the document: %s", self._pan_ai_scan_money(data, abs(data["total_tax"])))
+            )
         if data["receipt_date"] is None:
             points.append(_("No date found."))
         points += self._pan_ai_scan_future(data["receipt_date"])
