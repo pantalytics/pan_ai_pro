@@ -8,6 +8,7 @@ import zipfile
 
 from odoo.addons.pan_ai_pro.runtime.document import DOCX
 from odoo.addons.pan_ai_pro.tests.scan_common import ScanTools, pdf_bytes
+from odoo.exceptions import AccessError
 from odoo.tests import TransactionCase, new_test_user, tagged
 
 from ..models.hr_applicant import linkedin_url
@@ -168,6 +169,23 @@ class TestCvScan(ScanTools, TransactionCase):
         self.assertEqual((run.status, run.user_id), ("ok", self.recruiter), run.error)
         self.assertIn("robin@example.com", applicant.email_from)
         self.assertEqual(applicant.partner_phone, "+31 6 12345678")
+
+    def test_who_sees_what_a_cv_said(self):
+        """An interviewer sees the applicants they were given, nobody else's,
+        and never the recruiter's runs."""
+        given = self.scan()
+        other = self.applicant(email_from="typed@example.com", partner_name="Somebody Else")
+        self.scan(other)
+        interviewer = new_test_user(self.env, "aiscan-interviewer", groups="base.group_user")
+        given.sudo().interviewer_ids = interviewer
+        self.assertTrue(given.with_user(interviewer).pan_ai_scan_state)
+        for name in ("pan_ai_scan_points", "partner_name"):
+            with self.assertRaises(AccessError):
+                other.with_user(interviewer).read([name])
+        with self.assertRaises(AccessError):
+            other.with_user(interviewer).action_pan_ai_scan()
+        with self.assertRaises(AccessError):
+            self.run.with_user(interviewer).read(["error"])
 
     def test_a_cv_from_the_website(self):
         """What website's form does: a visitor's applicant, then the file, then

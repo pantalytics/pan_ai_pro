@@ -7,7 +7,7 @@ back, only data lands, and only where that data belongs.
 
 import json
 
-from odoo.exceptions import UserError
+from odoo.exceptions import AccessError, UserError
 from odoo.tests import new_test_user, tagged
 from odoo.tools import mute_logger
 
@@ -56,6 +56,20 @@ class TestBillHostile(BillCase):
             self.assertNotIn(value, shown)
         with self.assertRaises(UserError):
             run.action_open_scanned()
+
+    def test_the_vendor_in_the_portal(self):
+        """They see their posted bill, not what we doubted about it."""
+        move = self.scan(bank_accounts=[EVIL])
+        self.assertTrue(self.points(move))
+        portal = new_test_user(self.env, "aiscan-portal", groups="base.group_portal")
+        portal.partner_id.parent_id = move.partner_id
+        with self.assertRaises(AccessError):
+            move.with_user(portal).read(["pan_ai_scan_points"])
+        move.sudo().action_post()
+        move.invalidate_recordset()
+        self.assertFalse(move.with_user(portal).pan_ai_scan_points)
+        with self.assertRaises(AccessError):
+            self.run.with_user(portal).read(["status"])
 
     def test_an_account_of_another_vendor(self):
         thief = self.env["res.partner"].create({"name": "Thief"})
