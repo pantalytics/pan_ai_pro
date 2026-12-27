@@ -50,6 +50,7 @@ class MailActivity(models.Model):
     pan_ai_agent_id = fields.Many2one(
         "pan_ai.agent",
         string="Done by agent",
+        domain="[('is_scanner', '=', False)]",
         ondelete="set null",
         index="btree_not_null",
         help="The agent does this to-do for the person it is assigned to, with their "
@@ -237,6 +238,7 @@ class MailActivitySchedule(models.TransientModel):
     pan_ai_agent_id = fields.Many2one(
         "pan_ai.agent",
         string="Done by agent",
+        domain="[('is_scanner', '=', False)]",
         help="The agent does this to-do for the person it is assigned to, with their "
         "rights and their approval.",
     )

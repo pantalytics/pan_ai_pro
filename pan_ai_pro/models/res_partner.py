@@ -21,7 +21,9 @@ class ResPartner(models.Model):
 
     def _pan_ai_agent_partners(self, search=None):
         Agent = self.env["pan_ai.agent"].sudo()
-        domain = [("name", "ilike", search)] if search else []
+        domain = [("is_scanner", "=", False)]
+        if search:
+            domain.append(("name", "ilike", search))
         return Agent.search(domain).partner_id
 
     @api.model
@@ -50,7 +52,9 @@ class ResPartner(models.Model):
         channel = self.env["discuss.channel"].search([("id", "=", int(channel_id))])
         if not channel:
             return found
-        agents = self.env["pan_ai.agent"].search([("name", "ilike", search_term)])
+        agents = self.env["pan_ai.agent"].search(
+            [("name", "ilike", search_term), ("is_scanner", "=", False)]
+        )
         partners = agents.sudo().partner_id - channel.sudo().channel_member_ids.partner_id
         if not partners:
             return found

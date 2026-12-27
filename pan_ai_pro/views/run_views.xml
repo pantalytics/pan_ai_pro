@@ -20,6 +20,7 @@
                 <field name="duration" string="Seconds" digits="[16, 1]"/>
                 <field name="error" optional="show"/>
                 <button name="action_stop" type="object" string="Stop" icon="fa-stop" invisible="status not in ('running', 'interrupted')"/>
+                <button name="action_open_scanned" type="object" string="Open" icon="fa-external-link" invisible="kind != 'scan'"/>
             </list>
         </field>
     </record>
@@ -29,6 +30,7 @@
         <field name="arch" type="xml">
             <form create="false" edit="false">
                 <header>
+                    <button name="action_open_scanned" type="object" string="Open Document" invisible="kind != 'scan'"/>
                     <button name="action_stop" type="object" string="Stop" invisible="status not in ('running', 'interrupted')"/>
                     <field name="status" widget="statusbar"/>
                 </header>
@@ -53,7 +55,7 @@
                         </group>
                     </group>
                     <field name="error" invisible="not error"/>
-                    <notebook>
+                    <notebook invisible="kind == 'scan'">
                         <page string="Answer" name="answer"><field name="text_html" nolabel="1" readonly="1"/></page>
                         <page string="Tool calls" name="tools"><field name="tool_log" nolabel="1" readonly="1"/></page>
                     </notebook>
@@ -73,7 +75,10 @@
                 <filter name="failed" string="Failed" domain="[('status', '=', 'failed')]"/>
                 <separator/>
                 <filter name="today" string="Today" domain="[('started_at', '&gt;=', context_today().strftime('%Y-%m-%d'))]"/>
+                <separator/>
+                <filter name="scans" string="Scans" domain="[('kind', '=', 'scan')]"/>
                 <group>
+                    <filter name="by_kind" string="Kind" context="{'group_by': 'kind'}"/>
                     <filter name="by_agent" string="Agent" context="{'group_by': 'agent_id'}"/>
                     <filter name="by_status" string="Status" context="{'group_by': 'status'}"/>
                 </group>

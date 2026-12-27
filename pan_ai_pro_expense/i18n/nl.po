@@ -1,0 +1,136 @@
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 19.0-20261215\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-26 23:22+0000\n"
+"PO-Revision-Date: 2026-12-26 23:22+0000\n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"Language: nl\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: \n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#. module: pan_ai_pro_expense
+#: model:ir.model.fields.selection,name:pan_ai_pro_expense.selection__res_company__pan_ai_scan_receipts__auto
+msgid "Automatically"
+msgstr "Automatisch"
+
+#. module: pan_ai_pro_expense
+#: model:ir.model.fields,field_description:pan_ai_pro_expense.field_hr_expense__pan_ai_can_scan
+msgid "Can be scanned"
+msgstr "Kan gescand worden"
+
+#. module: pan_ai_pro_expense
+#: model:ir.model,name:pan_ai_pro_expense.model_res_company
+msgid "Companies"
+msgstr "Bedrijven"
+
+#. module: pan_ai_pro_expense
+#: model:ir.model,name:pan_ai_pro_expense.model_res_config_settings
+msgid "Config Settings"
+msgstr "Configuratie-instellingen"
+
+#. module: pan_ai_pro_expense
+#. odoo-python
+#: code:addons/pan_ai_pro_expense/models/hr_expense.py:0
+msgid "Currency on the document: %s"
+msgstr "Valuta op het document: %s"
+
+#. module: pan_ai_pro_expense
+#: model:ir.model.fields,field_description:pan_ai_pro_expense.field_hr_expense__display_name
+#: model:ir.model.fields,field_description:pan_ai_pro_expense.field_res_company__display_name
+#: model:ir.model.fields,field_description:pan_ai_pro_expense.field_res_config_settings__display_name
+msgid "Display Name"
+msgstr "Schermnaam"
+
+#. module: pan_ai_pro_expense
+#: model:ir.model.fields.selection,name:pan_ai_pro_expense.selection__res_company__pan_ai_scan_receipts__no
+msgid "Do Not Scan"
+msgstr "Niet scannen"
+
+#. module: pan_ai_pro_expense
+#: model:ir.model,name:pan_ai_pro_expense.model_hr_expense
+msgid "Expense"
+msgstr "Declaratie"
+
+#. module: pan_ai_pro_expense
+#. odoo-python
+#: code:addons/pan_ai_pro_expense/models/hr_expense.py:0
+msgid "Expense %s"
+msgstr "Declaratie %s"
+
+#. module: pan_ai_pro_expense
+#: model:ir.model.fields,field_description:pan_ai_pro_expense.field_hr_expense__id
+#: model:ir.model.fields,field_description:pan_ai_pro_expense.field_res_company__id
+#: model:ir.model.fields,field_description:pan_ai_pro_expense.field_res_config_settings__id
+msgid "ID"
+msgstr "ID"
+
+#. module: pan_ai_pro_expense
+#. odoo-python
+#: code:addons/pan_ai_pro_expense/models/hr_expense.py:0
+msgid "More than one tax rate: %s"
+msgstr "Meer dan één btw-tarief: %s"
+
+#. module: pan_ai_pro_expense
+#. odoo-python
+#: code:addons/pan_ai_pro_expense/models/hr_expense.py:0
+msgid "No date found."
+msgstr "Geen datum gevonden."
+
+#. module: pan_ai_pro_expense
+#. odoo-python
+#: code:addons/pan_ai_pro_expense/models/hr_expense.py:0
+msgid "No purchase tax found for %s"
+msgstr "Geen inkoopbelasting gevonden voor %s"
+
+#. module: pan_ai_pro_expense
+#. odoo-python
+#: code:addons/pan_ai_pro_expense/models/hr_expense.py:0
+msgid "No total found."
+msgstr "Geen totaal gevonden."
+
+#. module: pan_ai_pro_expense
+#: model:ir.model.fields.selection,name:pan_ai_pro_expense.selection__res_company__pan_ai_scan_receipts__manual
+msgid "On Request"
+msgstr "Op verzoek"
+
+#. module: pan_ai_pro_expense
+#: model:ir.actions.server,name:pan_ai_pro_expense.action_scan
+#: model:ir.model.fields,field_description:pan_ai_pro_expense.field_hr_expense__pan_ai_scan_state
+#: model_terms:ir.ui.view,arch_db:pan_ai_pro_expense.hr_expense_view_form
+msgid "Scan"
+msgstr "Scannen"
+
+#. module: pan_ai_pro_expense
+#: model:ir.model.fields,field_description:pan_ai_pro_expense.field_res_company__pan_ai_scan_receipts
+#: model:ir.model.fields,field_description:pan_ai_pro_expense.field_res_config_settings__pan_ai_scan_receipts
+#: model_terms:ir.ui.view,arch_db:pan_ai_pro_expense.res_config_settings_view_form
+msgid "Scan Receipts"
+msgstr "Bonnen scannen"
+
+#. module: pan_ai_pro_expense
+#. odoo-python
+#: code:addons/pan_ai_pro_expense/models/hr_expense.py:0
+msgid "Tax on the document: %s"
+msgstr "Btw op het document: %s"
+
+#. module: pan_ai_pro_expense
+#. odoo-python
+#: code:addons/pan_ai_pro_expense/models/hr_expense.py:0
+msgid "This is not a receipt."
+msgstr "Dit is geen bon."
+
+#. module: pan_ai_pro_expense
+#: model:ir.model.fields,field_description:pan_ai_pro_expense.field_hr_expense__pan_ai_scan_points
+msgid "To check"
+msgstr "Te controleren"
+
+#. module: pan_ai_pro_expense
+#. odoo-python
+#: code:addons/pan_ai_pro_expense/models/hr_expense.py:0
+msgid "Total on the document: %s"
+msgstr "Totaal op het document: %s"

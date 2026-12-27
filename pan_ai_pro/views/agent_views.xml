@@ -14,7 +14,8 @@
                 <field name="model_id"/>
                 <field name="run_count" string="Activity"/>
                 <field name="status" widget="badge" decoration-success="status == 'ready'" decoration-warning="status == 'no_tools'"/>
-                <button name="action_chat" type="object" string="Chat" class="btn-link" icon="fa-comments"/>
+                <button name="action_chat" type="object" string="Chat" class="btn-link" icon="fa-comments" invisible="is_scanner"/>
+                <field name="is_scanner" column_invisible="1"/>
             </list>
         </field>
     </record>
@@ -27,6 +28,7 @@
         <field name="model">pan_ai.agent</field>
         <field name="arch" type="xml">
             <kanban default_order="sequence, name" class="o_pan_ai_team">
+                <field name="is_scanner"/>
                 <templates>
                     <t t-name="card" class="flex-row align-items-center">
                         <aside class="me-3">
@@ -38,7 +40,7 @@
                             <div class="d-flex align-items-center gap-2 mt-2">
                                 <field name="status" widget="badge" decoration-success="status == 'ready'" decoration-warning="status == 'no_tools'"/>
                                 <button name="action_chat" type="object" string="Chat" icon="fa-comments"
-                                        class="btn btn-link btn-sm ms-auto p-0"/>
+                                        class="btn btn-link btn-sm ms-auto p-0" invisible="is_scanner"/>
                             </div>
                         </main>
                     </t>
@@ -71,6 +73,7 @@
                     <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
                     <field name="active" invisible="1"/>
                     <field name="status" invisible="1"/>
+                    <field name="is_scanner" invisible="1"/>
                     <field name="instructions" invisible="1"/>
                     <field name="image_1920" widget="image" class="oe_avatar" options="{'preview_image': 'image_128'}"/>
                     <div class="oe_title">
@@ -112,7 +115,7 @@
 
                     <!-- 3. The one row a new agent has to do: without a tool
                          group it answers from memory only. -->
-                    <button name="action_edit_tools" type="object" class="o_pan_ai_step o_pan_ai_step_link">
+                    <button name="action_edit_tools" type="object" class="o_pan_ai_step o_pan_ai_step_link" invisible="is_scanner">
                         <span class="o_pan_ai_dot o_pan_ai_dot_ok" role="img" aria-label="Done" title="Done" invisible="status != 'ready'"/>
                         <span class="o_pan_ai_dot o_pan_ai_dot_todo" role="img" aria-label="To do" title="To do" invisible="status == 'ready'"/>
                         <div class="o_pan_ai_step_body">
@@ -135,7 +138,8 @@
                         <span class="o_pan_ai_dot o_pan_ai_dot_ok" role="img" aria-label="Done" title="Done"/>
                         <div class="o_pan_ai_step_body">
                             <div class="o_pan_ai_step_head">
-                                <span class="o_pan_ai_step_name">4. Access</span>
+                                <span class="o_pan_ai_step_name" invisible="is_scanner">4. Access</span>
+                                <span class="o_pan_ai_step_name" invisible="not is_scanner">3. Access</span>
                                 <span class="o_pan_ai_step_value">
                                     <field name="access_summary" nolabel="1" readonly="1" class="d-inline"/>
                                 </span>
@@ -146,7 +150,7 @@
 
                     <!-- 5. A finished chat proves the four above in one go. The
                          button while it waits; the arrow once it is done. -->
-                    <div class="o_pan_ai_step">
+                    <div class="o_pan_ai_step" invisible="is_scanner">
                         <span class="o_pan_ai_dot o_pan_ai_dot_ok" role="img" aria-label="Done" title="Done" invisible="not run_count"/>
                         <span class="o_pan_ai_dot o_pan_ai_dot_todo" role="img" aria-label="To do" title="To do" invisible="run_count"/>
                         <div class="o_pan_ai_step_body">

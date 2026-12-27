@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Copyright 2025-2026 Pantalytics B.V. All rights reserved. -->
+<!-- SPDX-License-Identifier: Elastic-2.0 -->
+<odoo>
+    <record id="hr_applicant_view_form" model="ir.ui.view">
+        <field name="name">hr.applicant.form.inherit.pan_ai_pro_recruitment</field>
+        <field name="model">hr.applicant</field>
+        <field name="inherit_id" ref="hr_recruitment.hr_applicant_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//form/header" position="inside">
+                <field name="pan_ai_can_scan" invisible="1"/>
+                <field name="pan_ai_scan_state" invisible="1"/>
+                <button name="action_pan_ai_scan" type="object" string="Scan" invisible="not pan_ai_can_scan"/>
+            </xpath>
+            <!-- The CV has the name: the form must save without it. -->
+            <xpath expr="//field[@name='partner_name'][@required='1']" position="attributes">
+                <attribute name="required">pan_ai_scan_state == 'done' or (not pan_ai_can_scan and pan_ai_scan_state != 'running')</attribute>
+            </xpath>
+            <xpath expr="//form/header" position="after">
+                <div class="alert alert-info mb-0" role="status" invisible="pan_ai_scan_state != 'running'">
+                    <widget name="pan_ai_scan_wait"/>
+                </div>
+                <div class="alert alert-warning mb-0" role="alert" invisible="not pan_ai_scan_points">
+                    <field name="pan_ai_scan_points" readonly="1" nolabel="1"/>
+                </div>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="action_scan" model="ir.actions.server">
+        <field name="name">Scan</field>
+        <field name="model_id" ref="hr_recruitment.model_hr_applicant"/>
+        <field name="binding_model_id" ref="hr_recruitment.model_hr_applicant"/>
+        <field name="binding_view_types">list</field>
+        <field name="state">code</field>
+        <field name="code">records.action_pan_ai_scan()</field>
+    </record>
+</odoo>

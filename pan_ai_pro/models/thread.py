@@ -35,6 +35,7 @@ KINDS = [
     ("scheduled", "Scheduled"),
     ("triggered", "Triggered"),
     ("continuous", "Continuous"),
+    ("scan", "Scan"),
 ]
 
 
@@ -92,6 +93,12 @@ class Thread(models.Model):
     # the cursor is a pair: the last change seen, and the last id at that time.
     watch_cursor_id = fields.Integer(default=0)
     next_tick_at = fields.Datetime(string="Next look", index=True)
+
+    # Every form with a Scan button looks its last scan up. One per record: two
+    # people who press Scan at the same moment would pay for it twice.
+    _scan_record_idx = models.UniqueIndex(
+        "(res_model, res_id) WHERE kind = 'scan'", "The document is being scanned."
+    )
 
     @api.depends("run_ids")
     def _compute_run_count(self):
@@ -157,10 +164,11 @@ class Thread(models.Model):
             ]
         ).unlink()
         # A triggered or scheduled thread (an AI field's value, a rule's run,
-        # one cron execution) is one per run: nothing to keep once it is gone.
+        # one cron execution) is one per run, a scan's one per record: nothing to
+        # keep once the runs are gone.
         self.sudo().search(
             [
-                ("kind", "in", ("triggered", "scheduled")),
+                ("kind", "in", ("triggered", "scheduled", "scan")),
                 ("channel_id", "=", False),
                 ("run_ids", "=", False),
                 ("create_date", "<", cutoff),

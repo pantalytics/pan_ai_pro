@@ -29,6 +29,13 @@ what every run cost. Community and Enterprise, Odoo 19 and 20, one module.
   Auto fill for empty records, auto update for values whose inputs changed,
   and a value a person typed is left alone. On Enterprise, Odoo's own AI
   fields run on AI Pro (`pan_ai_pro_enterprise`).
+- **Scanning.** A vendor bill, a receipt or a CV that comes in by mail or
+  upload fills its draft: vendor, lines and taxes on a bill, amount and
+  category on an expense, contact details and skills on an applicant. What
+  does not fit is listed on the draft. Nothing is posted, no contact or bank
+  account is created. Per company: Do Not Scan, On Request or Automatically
+  (`pan_ai_pro_account`, `pan_ai_pro_expense`, `pan_ai_pro_recruitment`; the design:
+  [docs/plans/scanning.md](docs/plans/scanning.md)).
 - **Control.** Every run is logged with its tokens and cost. Limits per run
   and per user per hour, a retention period, an allow list for MCP hosts.
 - **Source available** under the Elastic License 2.0. A connection to
@@ -37,14 +44,16 @@ what every run cost. Community and Enterprise, Odoo 19 and 20, one module.
 
 ## Install
 
-1. Put `pan_ai_pro` (and `pan_ai_pro_enterprise` on Enterprise) in your
-   addons path. Odoo.sh and Cloudpepper install the repository's `requirements.txt`
+1. Put `pan_ai_pro`, the three scanning modules (and `pan_ai_pro_enterprise`
+   on Enterprise) in your addons path. Odoo.sh and Cloudpepper install the repository's `requirements.txt`
    on pull (it points at `pan_ai_pro/requirements.txt`); elsewhere
    `pip install -r pan_ai_pro/requirements.txt`. On Odoo's
    Docker image install them in a venv over the system packages
    (`python3 -m venv --system-site-packages`), the way `.github/workflows/ci.yml` does.
 2. Install AI Pro from Apps. On Enterprise, installing or upgrading AI Pro
    also installs `pan_ai_pro_enterprise`, on a database upgraded from 1.x too.
+   The scanning modules install themselves with Invoicing, Expenses and
+   Recruitment.
 3. Settings > AI Pro: Connect to Pantalytics and paste an OpenRouter or
    EUrouter key (or both).
    Each agent picks its model from AI Pro > Configuration > Models.
@@ -69,6 +78,9 @@ pip install -r pan_ai_pro/requirements.txt
 odoo -d dev -i pan_ai_pro --test-enable --test-tags /pan_ai_pro --stop-after-init
 python scripts/browser/check_chat.py http://127.0.0.1:8080 admin admin   # a real browser against a real server
 ```
+
+`scripts/scan_benchmark.py` measures how well a scan reads, with a real key on
+documents whose truth is known.
 
 `scripts/browser/fake_platform.py` and `fake_openrouter.py` stand in for
 the platform and the model host; CI runs the whole thing

@@ -371,10 +371,12 @@ def _model_error(status, model):
     """What the person can do about the model host's refusal."""
     host = host_of(model)
     if status in (401, 403):
-        return _("%s refused the key (HTTP %s). Check it in Settings > AI Pro.", host.label, status)
+        return model.env._(
+            "%s refused the key (HTTP %s). Check it in Settings > AI Pro.", host.label, status
+        )
     if status == 402:
-        return _("The %s key has no credit left. Top it up at %s.", host.label, host.site)
-    return _("The model answered with an error (HTTP %s). Try again in a minute.", status)
+        return model.env._("The %s key has no credit left. Top it up at %s.", host.label, host.site)
+    return model.env._("The model answered with an error (HTTP %s). Try again in a minute.", status)
 
 
 def _fail(run, stream, message, code="other"):

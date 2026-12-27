@@ -199,6 +199,16 @@ too, never as the cron's own user. Community has no
 widget of its own: the field fills on the schedule, and a form shows the
 value like any other.
 
+### Scanning
+
+A scan is a run of kind `scan` with another loop, `runtime/scan.py`: the file
+(`runtime/document.py`) and a fixed schema to the model, no tools, the checked
+answer to the record. `models/scan_mixin.py` is what a record needs for it; the
+bridge modules `pan_ai_pro_account`, `pan_ai_pro_expense` and
+`pan_ai_pro_recruitment` say which schema, how to fill and what to point out.
+The document is untrusted: the server looks up every id, with the rights of the
+run's user. The design and its reasons: [plans/scanning.md](plans/scanning.md).
+
 ## 8. Protocols
 
 | Boundary | Protocol | Why this one |

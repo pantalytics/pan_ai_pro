@@ -3,7 +3,8 @@
 """An OpenAI-compatible stand-in for openrouter.ai, for a browser check and
 CI: streams one tool call (search_records on res.partner) on the first
 request of a conversation and a short markdown answer on the next, token
-by token, with `usage` and a `cost` like OpenRouter's.
+by token, with `usage` and a `cost` like OpenRouter's. A scan (the model may
+only answer in one shape) gets the same bill, receipt or CV every time.
 
     python fake_openrouter.py 8091
 
@@ -20,6 +21,79 @@ PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8091
 ANSWER = "There are **{n}** contacts. The first one is {name}.\n\n| Name |\n|---|\n| {name} |"
 
 
+BILL = {
+    "vendor_name": "Papierhandel Noord B.V.",
+    "vendor_vat": "NL820646660B01",
+    "bank_accounts": ["NL91 ABNA 0417 1643 00"],
+    "number": "2026-0042",
+    "bill_date": "2026-11-03",
+    "due_date": "2026-12-03",
+    "currency": "EUR",
+    "payment_reference": "2026-0042",
+    "lines": [
+        {"description": "Paper A4", "quantity": 10, "unit_price": 4.5, "amount": 45}
+        | {"tax_percent": 21, "tax_category": "S"},
+        {"description": "Coffee", "quantity": 2, "unit_price": 10, "amount": 20}
+        | {"tax_percent": 9, "tax_category": "S"},
+    ],
+    "total_untaxed": 65,
+    "total_tax": 11.25,
+    "total": 76.25,
+}
+RECEIPT = {
+    "description": "Lunch for two",
+    "vendor_name": "Brasserie Noord",
+    "receipt_date": "2026-11-12",
+    "currency": "EUR",
+    "total": 54.5,
+    "total_tax": 4.5,
+    "tax_percents": [9],
+    "category": "Meals",
+}
+CV = {
+    "name": "Robin Voorbeeld",
+    "email": "robin@example.com",
+    "phone": "+31 6 12345678",
+    "linkedin": "linkedin.com/in/robin-voorbeeld",
+    "skills": ["Python", "Juggling"],
+}
+SCAN_SECONDS = 4
+
+
+def scan(body):
+    """The answer to a request whose only tool is the answer's shape."""
+    [tool] = body["tools"]
+    asked = tool["function"]["parameters"]["properties"]
+    answer = BILL if "document_type" in asked else RECEIPT if "is_receipt" in asked else CV
+    call = {"name": tool["function"]["name"], "arguments": json.dumps(answer)}
+    message = {
+        "role": "assistant",
+        "content": None,
+        "tool_calls": [{"id": "call_1", "type": "function", "function": call}],
+    }
+    return {
+        "id": "fake",
+        "object": "chat.completion",
+        "created": int(time.time()),
+        "model": body.get("model", "fake"),
+        "provider": "Fake",
+        "choices": [
+            {
+                "index": 0,
+                "message": message,
+                "finish_reason": "tool_calls",
+                "native_finish_reason": "tool_calls",
+            }
+        ],
+        "usage": {
+            "prompt_tokens": 1800,
+            "completion_tokens": 300,
+            "total_tokens": 2100,
+            "cost": 0.0099,
+        },
+    }
+
+
 def sse(obj):
     return f"data: {json.dumps(obj)}\n\n".encode()
 
@@ -31,6 +105,15 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         length = int(self.headers.get("Content-Length") or 0)
         body = json.loads(self.rfile.read(length) or b"{}")
+        if not body.get("stream") and len(body.get("tools") or []) == 1:
+            time.sleep(SCAN_SECONDS)
+            raw = json.dumps(scan(body)).encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(raw)))
+            self.end_headers()
+            self.wfile.write(raw)
+            return
         messages = body.get("messages", [])
         had_tool = any(m.get("role") == "tool" for m in messages)
         self.send_response(200)

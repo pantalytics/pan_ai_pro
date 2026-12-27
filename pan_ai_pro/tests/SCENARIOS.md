@@ -20,6 +20,17 @@ and Enterprise; upgrade from the 1.x module on 19 Enterprise.
 | Control: tokens, limits, retention | ✓ tokens, ✗ cost | ✓ | ✓ | ✓ | ✓ | ✓ | – | test_run_stream, test_channel::test_retention_deletes_old_chats_and_their_runs |
 | License connection | ✓ | ✓ | ✓ outage keeps plan, 401 stops | ✓ | ✓ | ✓ | – | test_license, test_confirm |
 | Onboarding and menus | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✗ | test_onboarding |
+| Scan a bill: upload, mail or the Scan button fills the draft, never posts it | ✓ | ✓ credit note, discount, tax in the price, a cent, no lines, duplicate, typed values stay | ✓ 400/401/402, no key, no answer, broken file, posted meanwhile: the draft is there with the reason | ✓ uploader or "Scan as", company | ✓ | ✓ | ✓ | pan_ai_pro_account::test_bill_scan |
+| Vendor and tax of a bill: VAT number, bank account, exact name; the rate's own tax | ✓ | ✓ two candidates, archived, own company, reverse charge | ✓ not found is a point | ✓ other company's vendor | ✓ | ✓ | – | pan_ai_pro_account::test_bill_lookup |
+| Hostile document: another bank account, extra fields, markup, hidden characters, broken values | ✓ | ✓ | ✓ | ✓ no write, no company: refused before anything is sent | ✓ | ✓ | – | pan_ai_pro_account::test_bill_hostile |
+| E-invoice: Odoo reads it, no scan, no call | ✓ | ✓ the XML inside a PDF | – | – | ✓ | ✓ | – | test_bill_scan::test_an_e_invoice_is_not_scanned |
+| Scan a receipt | ✓ | ✓ two rates, other currency, submitted | ✓ | ✓ a plain employee, not a colleague's | ✓ | ✓ | ✓ | pan_ai_pro_expense::test_receipt_scan |
+| Scan a CV: what is written, no judgement | ✓ | ✓ Word file, applies again, a customer's address | ✓ unsafe link | ✓ recruiter | ✓ | ✓ | ✓ | pan_ai_pro_recruitment::test_cv_scan |
+| Many scans: the queue, chats first, 500 a day, waiting is not stuck | ✓ | ✓ | ✓ | – | ✓ | ✓ | – | test_bill_scan::test_many_at_once, ::test_the_daily_ceiling, ::test_waiting_in_the_queue_is_not_stuck |
+| A bill's money: 200 made-up bills, right and wrong, against our own sums | ✓ | ✓ untaxed, tax or total off, one of the three missing, free line, three decimals | – | – | ✓ | ✓ | – | pan_ai_pro_account::test_bill_money |
+| A hostile file: endless pages, a file that kills its worker, another vendor's order or bank account | ✓ | ✓ | ✓ given up after three workers | ✓ | ✓ | ✓ | – | pan_ai_pro::test_scan, pan_ai_pro_account::test_bill_hostile |
+| A scanned record is deleted: nothing of it can be read, the cost stays | ✓ | – | – | – | ✓ | ✓ | – | test_bill_scan, test_cv_scan |
+| Reading quality on real documents | ✗ not measured through this code: scripts/scan_benchmark.py with a key | – | – | – | – | – | – | – |
 | Multi-company | ✓ | – | – | ✓ | ✓ | ✓ | – | test_runs::test_a_run_sees_every_company_of_its_user |
 | Install, upgrade from 1.6.1, upgrade in place | ✓ | – | – | – | ✓ | ✓ | – | local matrix (not in CI); pan_ai_pro_enterprise installed on upgrade (#25) |
 | Uninstall: no traceback, no `pan_ai.*` or `x_ai.*` settings left; upgrade from 1.6.1 drops the 1.x leftovers | ✓ | – | – | – | ✓ | ✓ | – | test_uninstall, migrations/2.3.1 (local matrix) |

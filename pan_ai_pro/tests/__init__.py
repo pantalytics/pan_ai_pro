@@ -20,6 +20,7 @@ from . import (
     test_onboarding,
     test_run_stream,
     test_runs,
+    test_scan,
     test_sponsor,
     test_uninstall,
 )

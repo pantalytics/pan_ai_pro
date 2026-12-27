@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Copyright 2025-2026 Pantalytics B.V. All rights reserved. -->
+<!-- SPDX-License-Identifier: Elastic-2.0 -->
+<odoo>
+    <!-- A function, not a record: its model depends on which key is saved,
+         and a deleted shortlist row must not stop an upgrade. -->
+    <function model="pan_ai.agent" name="_install_scanner"/>
+</odoo>

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Copyright 2025-2026 Pantalytics B.V. All rights reserved. -->
+<!-- SPDX-License-Identifier: Elastic-2.0 -->
+<odoo>
+    <record id="res_config_settings_view_form" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.inherit.pan_ai_pro_account</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="account.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//setting[@id='account_ocr_settings']" position="after">
+                <setting id="pan_ai_scan_bills" string="Scan Vendor Bills" company_dependent="1">
+                    <field name="pan_ai_scan_bills" class="o_light_label" widget="radio"/>
+                    <div invisible="pan_ai_scan_bills != 'auto'">
+                        <label for="pan_ai_scan_user_id" class="o_light_label me-2"/>
+                        <field name="pan_ai_scan_user_id" class="oe_inline"/>
+                    </div>
+                </setting>
+            </xpath>
+        </field>
+    </record>
+</odoo>

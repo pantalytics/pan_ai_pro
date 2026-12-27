@@ -137,7 +137,9 @@ def _cast(value, ir_field):
 
 
 def _agent_for(ir_field, env):
-    agent_record = ir_field.pan_ai_agent_id or env["pan_ai.agent"].sudo().search([], limit=1)
+    agent_record = ir_field.pan_ai_agent_id or env["pan_ai.agent"].sudo().search(
+        [("is_scanner", "=", False)], limit=1
+    )
     if not agent_record:
         raise UserError(_("No agent to compute AI fields with. Add one under AI Pro > Agents."))
     return agent_record.with_env(env)
