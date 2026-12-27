@@ -62,8 +62,10 @@ It runs on the customer's own key, like everything in AI Pro.
     is no person: the user under "Scan as", set to whoever chose Automatically.
 11. **What does not fit is worked out live**, by comparing what was read with
     the record, so a point goes away when someone fixes it. What was read is
-    kept on the run and follows its retention (90 days); nothing is added to
-    the bill's own table. For a CV only what found no place is kept.
+    kept on the run and follows its retention (90 days), and goes at once when
+    the record is deleted; nothing is added to the bill's own table. For a CV
+    only what found no place is kept. Confirming several bills from the list
+    passes the form by, so Odoo's own dialog names the ones with points.
 12. **Taxes by what they do.** The rate is on paper, the tax is not. Among the
     company's purchase taxes with that effect we take the vendor's last one,
     then the company's default, then the EN 16931 category where Odoo has it.
@@ -76,6 +78,12 @@ It runs on the customer's own key, like everything in AI Pro.
     a contact with another name is shown, not filled in.
 14. **A ceiling.** At most 500 scans started by mail or upload per day, in the
     whole database (`pan_ai.scans_per_day`), against a mailbox that is flooded.
+    A file that takes its worker down is given up after three workers, and one
+    record has one conversation, so two people at once pay for one scan.
+15. **Untaxed, tax and total are compared, each.** When the paper gives two of
+    them, the third follows. A credit note on a draft somebody started stays a
+    bill and says so. A purchase order counts only when it is this vendor's:
+    Odoo's matching takes the vendor from the order.
 
 ## Scenarios
 

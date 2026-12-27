@@ -27,6 +27,9 @@ and Enterprise; upgrade from the 1.x module on 19 Enterprise.
 | Scan a receipt | ✓ | ✓ two rates, other currency, submitted | ✓ | ✓ a plain employee, not a colleague's | ✓ | ✓ | ✓ | pan_ai_pro_expense::test_receipt_scan |
 | Scan a CV: what is written, no judgement | ✓ | ✓ Word file, applies again, a customer's address | ✓ unsafe link | ✓ recruiter | ✓ | ✓ | ✓ | pan_ai_pro_recruitment::test_cv_scan |
 | Many scans: the queue, chats first, 500 a day, waiting is not stuck | ✓ | ✓ | ✓ | – | ✓ | ✓ | – | test_bill_scan::test_many_at_once, ::test_the_daily_ceiling, ::test_waiting_in_the_queue_is_not_stuck |
+| A bill's money: 200 made-up bills, right and wrong, against our own sums | ✓ | ✓ untaxed, tax or total off, one of the three missing, free line, three decimals | – | – | ✓ | ✓ | – | pan_ai_pro_account::test_bill_money |
+| A hostile file: endless pages, a file that kills its worker, another vendor's order or bank account | ✓ | ✓ | ✓ given up after three workers | ✓ | ✓ | ✓ | – | pan_ai_pro::test_scan, pan_ai_pro_account::test_bill_hostile |
+| A scanned record is deleted: nothing of it can be read, the cost stays | ✓ | – | – | – | ✓ | ✓ | – | test_bill_scan, test_cv_scan |
 | Reading quality on real documents | ✗ not measured through this code: scripts/scan_benchmark.py with a key | – | – | – | – | – | – | – |
 | Multi-company | ✓ | – | – | ✓ | ✓ | ✓ | – | test_runs::test_a_run_sees_every_company_of_its_user |
 | Install, upgrade from 1.6.1, upgrade in place | ✓ | – | – | – | ✓ | ✓ | – | local matrix (not in CI); pan_ai_pro_enterprise installed on upgrade (#25) |

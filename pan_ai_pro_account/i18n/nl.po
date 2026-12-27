@@ -61,6 +61,7 @@ msgstr "Valuta op het document: %s"
 #: model:ir.model.fields,field_description:pan_ai_pro_account.field_account_move__display_name
 #: model:ir.model.fields,field_description:pan_ai_pro_account.field_res_company__display_name
 #: model:ir.model.fields,field_description:pan_ai_pro_account.field_res_config_settings__display_name
+#: model:ir.model.fields,field_description:pan_ai_pro_account.field_validate_account_move__display_name
 msgid "Display Name"
 msgstr "Schermnaam"
 
@@ -70,9 +71,16 @@ msgid "Do Not Scan"
 msgstr "Niet scannen"
 
 #. module: pan_ai_pro_account
+#. odoo-python
+#: code:addons/pan_ai_pro_account/models/account_move.py:0
+msgid "Due date on the document: %s"
+msgstr "Vervaldatum op het document: %s"
+
+#. module: pan_ai_pro_account
 #: model:ir.model.fields,field_description:pan_ai_pro_account.field_account_move__id
 #: model:ir.model.fields,field_description:pan_ai_pro_account.field_res_company__id
 #: model:ir.model.fields,field_description:pan_ai_pro_account.field_res_config_settings__id
+#: model:ir.model.fields,field_description:pan_ai_pro_account.field_validate_account_move__id
 msgid "ID"
 msgstr "ID"
 
@@ -139,11 +147,24 @@ msgstr "Het bestand bevat meer dan één factuur."
 #. module: pan_ai_pro_account
 #. odoo-python
 #: code:addons/pan_ai_pro_account/models/account_move.py:0
+msgid "This is a bill, not a credit note."
+msgstr "Dit is een factuur, geen creditfactuur."
+
+#. module: pan_ai_pro_account
+#. odoo-python
+#: code:addons/pan_ai_pro_account/models/account_move.py:0
+msgid "This is a credit note."
+msgstr "Dit is een creditfactuur."
+
+#. module: pan_ai_pro_account
+#. odoo-python
+#: code:addons/pan_ai_pro_account/models/account_move.py:0
 msgid "This is not a bill."
 msgstr "Dit is geen factuur."
 
 #. module: pan_ai_pro_account
 #: model:ir.model.fields,field_description:pan_ai_pro_account.field_account_move__pan_ai_scan_points
+#: model:ir.model.fields,field_description:pan_ai_pro_account.field_validate_account_move__pan_ai_scan_move_ids
 msgid "To check"
 msgstr "Te controleren"
 
@@ -158,6 +179,17 @@ msgstr "Totaal op het document: %s"
 #: code:addons/pan_ai_pro_account/models/account_move.py:0
 msgid "Unknown vendor: %s"
 msgstr "Onbekende leverancier: %s"
+
+#. module: pan_ai_pro_account
+#. odoo-python
+#: code:addons/pan_ai_pro_account/models/account_move.py:0
+msgid "Untaxed amount on the document: %s"
+msgstr "Bedrag excl. btw op het document: %s"
+
+#. module: pan_ai_pro_account
+#: model:ir.model,name:pan_ai_pro_account.model_validate_account_move
+msgid "Validate Account Move"
+msgstr "Boeking valideren"
 
 #. module: pan_ai_pro_account
 #. odoo-python

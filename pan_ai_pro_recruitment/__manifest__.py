@@ -6,7 +6,7 @@
     "author": "Pantalytics",
     "website": "https://github.com/pantalytics/pan_ai_pro",
     "category": "Human Resources/Recruitment",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "license": "Other proprietary",
     "depends": ["pan_ai_pro", "hr_recruitment"],
     "data": [

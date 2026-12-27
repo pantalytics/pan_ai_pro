@@ -40,6 +40,12 @@ msgstr "Kan gescand worden"
 #. module: pan_ai_pro
 #. odoo-python
 #: code:addons/pan_ai_pro/models/scan_mixin.py:0
+msgid "Date in the future: %s"
+msgstr "Datum in de toekomst: %s"
+
+#. module: pan_ai_pro
+#. odoo-python
+#: code:addons/pan_ai_pro/models/scan_mixin.py:0
 msgid "Hard to read: %s"
 msgstr "Moeilijk leesbaar: %s"
 
@@ -194,6 +200,11 @@ msgid "The document has no text."
 msgstr "Het document heeft geen tekst."
 
 #. module: pan_ai_pro
+#: model:ir.model.constraint,message:pan_ai_pro.constraint_pan_ai_thread_scan_record_idx
+msgid "The document is being scanned."
+msgstr "Het document wordt al gescand."
+
+#. module: pan_ai_pro
 #. odoo-python
 #: code:addons/pan_ai_pro/runtime/document.py:0
 msgid "The document is damaged."
@@ -207,6 +218,12 @@ msgstr "Het document is te lang voor de tokenlimiet van de agent."
 
 #. module: pan_ai_pro
 #. odoo-python
+#: code:addons/pan_ai_pro/runtime/scan.py:0
+msgid "The file could not be read."
+msgstr "Het bestand kon niet gelezen worden."
+
+#. module: pan_ai_pro
+#. odoo-python
 #: code:addons/pan_ai_pro/runtime/document.py:0
 msgid "The file is empty."
 msgstr "Het bestand is leeg."
@@ -216,6 +233,12 @@ msgstr "Het bestand is leeg."
 #: code:addons/pan_ai_pro/runtime/document.py:0
 msgid "The file is larger than %s MB."
 msgstr "Het bestand is groter dan %s MB."
+
+#. module: pan_ai_pro
+#. odoo-python
+#: code:addons/pan_ai_pro/runtime/document.py:0
+msgid "The image has more than one page. Save it as a PDF."
+msgstr "De afbeelding heeft meer dan één pagina. Sla hem op als PDF."
 
 #. module: pan_ai_pro
 #. odoo-python
