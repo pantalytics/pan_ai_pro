@@ -96,7 +96,8 @@ class HrExpense(models.Model):
             self.date = receipt.receipt_date
         if not self.vendor_id:
             self.vendor_id = vendor(self.company_id, _Seller(receipt))[0]
-        if blank and receipt.total and not self.product_has_cost:
+        # Money back is not an amount to reimburse: a person decides.
+        if blank and (receipt.total or 0) > 0 and not self.product_has_cost:
             self._pan_ai_scan_amount(receipt, kept)
         return kept
 
@@ -119,7 +120,7 @@ class HrExpense(models.Model):
         currency = currency if receipt.currency and currency else self.currency_id
         # The currency in the same write, changed or not: that is what makes
         # Odoo take the day's rate. The amount alone gives a rate of 0.
-        self.write({"currency_id": currency.id, "total_amount_currency": abs(receipt.total)})
+        self.write({"currency_id": currency.id, "total_amount_currency": receipt.total})
         rates = receipt.tax_percents
         if not rates and receipt.total_tax is None:
             return  # the receipt does not say: the category's own tax stays
@@ -153,8 +154,8 @@ class HrExpense(models.Model):
             points.append(_("No purchase tax found for %s", rates))
         if data["total"] is None:
             points.append(_("No total found."))
-        elif not currency.is_zero(self.total_amount_currency - abs(data["total"])):
-            points.append(_("Total on the document: %s", currency.format(abs(data["total"]))))
+        elif not currency.is_zero(self.total_amount_currency - data["total"]):
+            points.append(_("Total on the document: %s", currency.format(data["total"])))
         elif (
             data["total_tax"] is not None
             and self.tax_ids
@@ -163,6 +164,7 @@ class HrExpense(models.Model):
             points.append(_("Tax on the document: %s", currency.format(abs(data["total_tax"]))))
         if data["receipt_date"] is None:
             points.append(_("No date found."))
+        points += self._pan_ai_scan_future(data["receipt_date"])
         labels = {
             "description": "name",
             "vendor_name": "vendor_id",

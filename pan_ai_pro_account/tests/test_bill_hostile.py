@@ -7,6 +7,7 @@ back, only data lands, and only where that data belongs.
 
 import json
 
+from odoo.exceptions import UserError
 from odoo.tests import new_test_user, tagged
 from odoo.tools import mute_logger
 
@@ -39,6 +40,22 @@ class TestBillHostile(BillCase):
         self.assertEqual(self.env["res.partner.bank"].search_count([]), accounts)
         self.assertIn(move.partner_bank_id, (self.bank, self.bank.browse()))
         self.assertEqual(self.points(move), [f"Bank account not known for this vendor: {EVIL}"])
+
+    def test_the_thiefs_account_beside_the_real_one(self):
+        move = self.scan(bank_accounts=[*BILL["bank_accounts"], EVIL])
+        self.assertEqual(move.partner_bank_id, self.bank)
+        self.assertEqual(self.points(move), [f"Bank account not known for this vendor: {EVIL}"])
+
+    def test_the_activity_list_does_not_tell_what_a_bill_says(self):
+        """An administrator of AI Pro need not be a bookkeeper."""
+        self.scan(bank_accounts=[EVIL], total=80.0)
+        reader = new_test_user(self.env, "aiscan-admin", groups="pan_ai_pro.group_manager")
+        run = self.run.with_user(reader)
+        shown = json.dumps([run.read(), run.thread_id.read()], default=str)
+        for value in (BILL["vendor_name"], BILL["number"], EVIL, "76.25", "80.0", "Paper A4"):
+            self.assertNotIn(value, shown)
+        with self.assertRaises(UserError):
+            run.action_open_scanned()
 
     def test_an_account_of_another_vendor(self):
         thief = self.env["res.partner"].create({"name": "Thief"})

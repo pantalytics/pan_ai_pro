@@ -74,6 +74,48 @@ class TestBillScan(BillCase):
         self.assertEqual((move.amount_untaxed, move.amount_total), (65.0, 76.25))
         self.assertEqual(self.points(move), [])
 
+    def test_a_credit_note_on_a_draft_somebody_started(self):
+        """It stays the bill they made, and says that it should not be one."""
+        for changes in ({"document_type": "credit_note"}, {"total": -76.25}):
+            with self.subTest(changes=changes):
+                move = self.scan(self.draft(ref="MINE"), **changes)
+                self.assertEqual((move.move_type, move.amount_total), ("in_invoice", 76.25))
+                self.assertIn("This is a credit note.", self.points(move))
+        move = self.scan(self.draft(move_type="in_refund"))
+        self.assertIn("This is a bill, not a credit note.", self.points(move))
+
+    def test_a_credit_note_is_paid_on_our_account(self):
+        move = self.scan(document_type="credit_note")
+        self.assertEqual(move.move_type, "in_refund")
+        self.assertNotEqual(move.partner_bank_id, self.bank)
+
+    def test_dates_that_do_not_fit(self):
+        move = self.scan(due_date="2026-10-01")
+        self.assertEqual(self.points(move), ["Due date on the document: 10/01/2026"])
+        move.invoice_date_due = "2026-10-01"
+        move = self.scan(self.draft(invoice_date="2026-11-03"), number="2")
+        self.assertEqual(self.points(move), ["Due date on the document: 12/03/2026"])
+        move.invoice_date_due = "2026-12-03"
+        self.assertEqual(self.points(move), [])
+        later = fields.Date.today() + timedelta(days=400)
+        move = self.scan(bill_date=str(later), due_date=None)
+        self.assertEqual(len(self.points(move)), 1)
+        self.assertIn("Date in the future", self.points(move)[0])
+
+    def test_confirming_from_the_list_names_the_doubtful(self):
+        good, bad = self.scan(), self.scan(number="2", total=80.0)
+        Wizard = self.env["validate.account.move"].with_context(
+            active_model="account.move", active_ids=(good | bad).ids
+        )
+        self.assertEqual(Wizard.create({}).pan_ai_scan_move_ids, bad)
+
+    def test_a_deleted_bill_leaves_nothing_to_read(self):
+        move = self.scan()
+        self.assertTrue(self.run.scan_data)
+        move.unlink()
+        self.assertFalse(self.run.scan_data)
+        self.assertTrue(self.run.exists() and self.run.cost)
+
     def test_a_return_line_on_a_bill(self):
         lines = [
             BILL["lines"][0],
@@ -397,5 +439,22 @@ class TestBillScan(BillCase):
         )
         order.button_confirm()
         order.order_line.product_id.purchase_method = "purchase"
-        move = self.scan(purchase_orders=[order.name], total=order.amount_total)
+        order.note = "Ring the bell"
+        move = self.draft(narration="Typed")
+        self.scan(move, purchase_orders=[order.name], total=order.amount_total)
         self.assertEqual(move.invoice_line_ids.purchase_line_id, order.order_line)
+        self.assertIn("Typed", str(move.narration))
+        # Another vendor's bill that names this order gets neither its lines
+        # nor its vendor.
+        other = self.env["res.partner"].create({"name": "Lookalike", "vat": "BE0477472701"})
+        order.button_draft()
+        order.button_confirm()
+        move.unlink()
+        move = self.scan(
+            purchase_orders=[order.name],
+            total=order.amount_total,
+            vendor_vat=other.vat,
+            bank_accounts=[],
+        )
+        self.assertEqual(move.partner_id, other)
+        self.assertFalse(move.invoice_line_ids.purchase_line_id)

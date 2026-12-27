@@ -9,11 +9,13 @@ compare what that run read with the record as it is now.
 """
 
 import logging
+from datetime import timedelta
 
 from markupsafe import Markup
 
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
+from odoo.tools import format_date
 
 _logger = logging.getLogger(__name__)
 
@@ -131,6 +133,20 @@ class ScanMixin(models.AbstractModel):
                 else False
             )
 
+    def unlink(self):
+        """What a scan kept goes with the record (a CV above all); the run
+        stays, for its cost."""
+        name, ids = self._name, self.ids
+        result = super().unlink()
+        self.env["pan_ai.run"].sudo().search(
+            [
+                ("thread_id.kind", "=", "scan"),
+                ("thread_id.res_model", "=", name),
+                ("thread_id.res_id", "in", ids),
+            ]
+        ).scan_data = False
+        return result
+
     # ---- starting ------------------------------------------------------------
 
     def action_pan_ai_scan(self):
@@ -195,3 +211,10 @@ class ScanMixin(models.AbstractModel):
             if not data.get(name) and not self[field]
         ]
         return [_("Not found: %s", ", ".join(dict.fromkeys(names)))] if names else []
+
+    @api.model
+    def _pan_ai_scan_future(self, day):
+        """The point for a document dated after today: misread, or made up."""
+        if day and day > str(fields.Date.context_today(self) + timedelta(days=1)):
+            return [_("Date in the future: %s", format_date(self.env, day))]
+        return []

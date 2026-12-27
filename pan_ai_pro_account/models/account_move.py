@@ -11,10 +11,10 @@ from odoo import _, api, models
 from odoo.addons.pan_ai_pro.runtime.document import SCANNABLE
 from odoo.addons.pan_ai_pro.runtime.scan import dump
 from odoo.fields import Command
-from odoo.tools import email_normalize
+from odoo.tools import email_normalize, float_round, format_date
 
 from .bill import Bill, BillLine
-from .lookup import Taxes, account_field, code, recent_taxes, vat_core, vendor
+from .lookup import Taxes, account_field, code, orders, recent_taxes, vat_core, vendor
 
 # Vendors round their VAT per line or per bill; Odoo does one of the two.
 CENTS = 0.05
@@ -66,6 +66,7 @@ class AccountMove(models.Model):
         kept.pop("lines")
         if bill.document_type == "other":
             return kept
+        bill = _complete(bill)
         first = not self.invoice_date
         self._pan_ai_scan_refund(bill)
         self._pan_ai_scan_vendor(bill)
@@ -115,15 +116,23 @@ class AccountMove(models.Model):
             self.currency_id = currency
 
     def _pan_ai_scan_order(self, bill):
-        """Purchase, when installed, puts the order's own lines on the bill
-        if number and amount match."""
-        if bill.purchase_orders and self.partner_id:
+        """Purchase, when installed, puts the order's own lines on the bill if
+        number and amount match. Only this vendor's orders: Purchase looks at
+        the number alone and takes the vendor from the order."""
+        names = orders(self, bill.purchase_orders).mapped("name")
+        if names:
+            narration = self.narration
             self._find_and_set_purchase_orders(
-                bill.purchase_orders, self.partner_id.id, abs(bill.total or 0.0), from_ocr=True
+                names, self.partner_id.id, abs(bill.total or 0.0), from_ocr=True
             )
+            if narration:
+                self.narration = narration
 
     def _pan_ai_scan_bank(self, bill):
-        """The vendor's own account that the paper names, when they have it."""
+        """The vendor's own account that the paper names, when they have it. On
+        a credit note the account is ours."""
+        if self.is_inbound():
+            return
         known = self._pan_ai_known_accounts(bill.bank_accounts)
         if known and self.partner_bank_id not in known:
             self.partner_bank_id = known[0]
@@ -154,14 +163,15 @@ class AccountMove(models.Model):
             if percent is None and whole is not None:
                 percent = self._pan_ai_scan_rate(taxes, whole)
             tax, found = taxes.find(percent, line.tax_category)
-            if not found:
+            price = self._pan_ai_scan_price(line, sign, percent, tax, bill)
+            if not found and price["price_unit"]:
                 missing.append(round(percent or 0.0, 2))
             commands.append(
                 Command.create(
                     {
                         "name": line.description or bill.number or _("Bill"),
                         "tax_ids": [Command.set(tax.ids)],
-                        **self._pan_ai_scan_price(line, sign, percent, tax, bill),
+                        **price,
                     }
                 )
             )
@@ -183,9 +193,9 @@ class AccountMove(models.Model):
         they do not, the amount is right and the rest is not."""
         quantity = line.quantity or 1.0
         discount = line.discount_percent or 0.0
-        discount = discount if 0 < discount < 100 else 0.0
         price = line.unit_price
-        amount = line.amount
+        amount = 0.0 if line.amount is None and discount == 100 else line.amount
+        discount = discount if 0 < discount < 100 else 0.0
         left = quantity * (1 - discount / 100)
         if amount is None:
             amount = left * price
@@ -195,7 +205,11 @@ class AccountMove(models.Model):
         if price is None or abs(abs(price * left) - abs(amount)) > max(0.02, 0.01 * abs(quantity)):
             if price is not None:
                 quantity, discount, left = 1.0, 0.0, 1.0
-        price = amount / left
+        # Odoo keeps fewer decimals of a quantity than some papers print. The
+        # amount is what counts: the price takes the difference.
+        digits = self.env["decimal.precision"].precision_get("Product Unit")
+        quantity = float_round(quantity, precision_digits=digits) or 1.0
+        price = amount / (quantity * (1 - discount / 100))
         included = any(self._pan_ai_tax_included(one) for one in tax)
         if bill.prices_include_tax and not included:
             price /= 1 + (percent or 0.0) / 100
@@ -228,7 +242,9 @@ class AccountMove(models.Model):
         "partner_id.bank_ids",
         "partner_id.vat",
         "ref",
+        "move_type",
         "invoice_date",
+        "invoice_date_due",
         "currency_id",
         "amount_total",
         "amount_tax",
@@ -241,6 +257,11 @@ class AccountMove(models.Model):
         if data["document_type"] == "other":
             return [_("This is not a bill.")]
         points = []
+        credit = data["document_type"] == "credit_note" or (data["total"] or 0) < 0
+        if credit and self.move_type != "in_refund":
+            points.append(_("This is a credit note."))
+        elif not credit and self.move_type == "in_refund":
+            points.append(_("This is a bill, not a credit note."))
         if data["several_documents"]:
             points.append(_("The file holds more than one bill."))
         if not self.partner_id:
@@ -255,13 +276,20 @@ class AccountMove(models.Model):
         ours = self.company_id.vat
         if data["customer_vat"] and ours and vat_core(data["customer_vat"]) != vat_core(ours):
             points.append(_("Addressed to VAT number %s", data["customer_vat"]))
-        if data["bank_accounts"] and not self._pan_ai_known_accounts(data["bank_accounts"]):
-            points.append(
-                _("Bank account not known for this vendor: %s", ", ".join(data["bank_accounts"]))
-            )
+        # Each of them: a forger leaves the real one on the paper too.
+        known = self._pan_ai_known_accounts(data["bank_accounts"])
+        known = set(known.mapped(account_field(self.env)))
+        unknown = [number for number in data["bank_accounts"] if code(number) not in known]
+        if unknown:
+            points.append(_("Bank account not known for this vendor: %s", ", ".join(unknown)))
         points += self._pan_ai_scan_check_amounts(data)
         labels = {"number": "ref", "bill_date": "invoice_date"}
         points += self._pan_ai_scan_missing(data, labels)
+        points += self._pan_ai_scan_future(data["bill_date"])
+        if data["due_date"] and data["due_date"] != str(self.invoice_date_due or ""):
+            points.append(
+                _("Due date on the document: %s", format_date(self.env, data["due_date"]))
+            )
         labels |= {
             "vendor_name": "partner_id",
             "vendor_vat": "partner_id",
@@ -295,8 +323,24 @@ class AccountMove(models.Model):
             abs(self.amount_tax) - abs(data["total_tax"])
         ):
             points.append(_("Tax on the document: %s", currency.format(abs(data["total_tax"]))))
+        elif data["total_untaxed"] is not None and not currency.is_zero(
+            self.amount_untaxed - abs(data["total_untaxed"])
+        ):
+            amount = currency.format(abs(data["total_untaxed"]))
+            points.append(_("Untaxed amount on the document: %s", amount))
         return points
 
 
 def _both(bill):
     return bill.total_tax is not None and bool(bill.total_untaxed)
+
+
+def _complete(bill):
+    """The third total when the paper gives two: it decides the tax of lines
+    that name no rate."""
+    net, tax, total = bill.total_untaxed, bill.total_tax, bill.total
+    if total is not None and tax is None and net is not None:
+        return bill.model_copy(update={"total_tax": round(total - net, 2)})
+    if total is not None and net is None and tax is not None:
+        return bill.model_copy(update={"total_untaxed": round(total - tax, 2)})
+    return bill

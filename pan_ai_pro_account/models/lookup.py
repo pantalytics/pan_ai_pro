@@ -91,6 +91,22 @@ def _named(partners, name):
     return partners.filtered(lambda p: core and name_core(p.name) == core)
 
 
+def orders(move, names):
+    """This vendor's purchase orders with one of these numbers, ours or theirs."""
+    partner = move.commercial_partner_id
+    if "purchase.order" not in move.env or not (names and partner):
+        return move.browse()
+    return move.env["purchase.order"].search(
+        [
+            ("partner_id", "child_of", partner.id),
+            ("company_id", "=", move.company_id.id),
+            "|",
+            ("name", "in", names),
+            ("partner_ref", "in", names),
+        ]
+    )
+
+
 def recent_taxes(move):
     """The taxes on this vendor's last posted bills."""
     partner = move.commercial_partner_id

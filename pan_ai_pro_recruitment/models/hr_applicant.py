@@ -14,7 +14,7 @@ from pydantic import Field
 from odoo import _, api, models
 from odoo.addons.pan_ai_pro.runtime.scan_types import Document, text, texts
 from odoo.fields import Command
-from odoo.tools import email_normalize
+from odoo.tools import email_normalize, parse_contact_from_email
 
 # Skill names sent along so the answer uses this company's words.
 MAX_SKILLS = 500
@@ -99,10 +99,7 @@ class HrApplicant(models.Model):
         kept = {"is_cv": cv.is_cv, "uncertain": cv.uncertain}
         if not cv.is_cv:
             return kept
-        if self.partner_id.sudo().user_ids.filtered(lambda user: not user.share):
-            # A colleague forwarded the mail: Odoo took them for the applicant.
-            self.write({"partner_id": False})
-            self.write({"partner_name": False, "email_from": False, "partner_phone": False})
+        self._pan_ai_scan_forwarded(cv)
         values = {}
         if cv.name and not self.partner_name:
             values["partner_name"] = cv.name
@@ -113,6 +110,34 @@ class HrApplicant(models.Model):
         if "applicant_skill_ids" in self._fields:
             kept["unknown_skills"] = self._pan_ai_scan_skills(cv.skills)
         return kept
+
+    def _pan_ai_scan_forwarded(self, cv):
+        """A colleague forwarded the mail and Odoo took them for the applicant:
+        what came from their mail makes room. What a person typed stays, and
+        so does a colleague who applies for the job."""
+        colleague = self.partner_id.sudo()
+        if not colleague.user_ids.filtered(lambda user: not user.share):
+            return
+        mail = (
+            self.sudo()
+            .message_ids.filtered(lambda m: m.message_type == "email" and m.author_id == colleague)
+            .sorted("id")[:1]
+        )
+        sender, address = parse_contact_from_email(mail.email_from or "")
+        names = {name.casefold() for name in (sender, colleague.name) if name}
+        own = cv.email and email_normalize(cv.email) in (address, colleague.email_normalized)
+        if not mail or not cv.name or own or cv.name.casefold() in names:
+            return
+        values = {}
+        if (self.partner_name or "").casefold() in names:
+            values["partner_name"] = False
+        if email_normalize(self.email_from or "") in (address, colleague.email_normalized):
+            values["email_from"] = False
+        if self.partner_phone == colleague.phone:
+            values["partner_phone"] = False
+        # First loose from the colleague: Odoo writes these on the contact.
+        self.write({"partner_id": False})
+        self.write(values)
 
     def _pan_ai_scan_contact(self, cv, values):
         """Mail and phone. Odoo joins an applicant to the contact with that

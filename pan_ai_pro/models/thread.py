@@ -94,8 +94,11 @@ class Thread(models.Model):
     watch_cursor_id = fields.Integer(default=0)
     next_tick_at = fields.Datetime(string="Next look", index=True)
 
-    # Every form with a Scan button looks its last scan up.
-    _scan_record_idx = models.Index("(res_model, res_id) WHERE kind = 'scan'")
+    # Every form with a Scan button looks its last scan up. One per record: two
+    # people who press Scan at the same moment would pay for it twice.
+    _scan_record_idx = models.UniqueIndex(
+        "(res_model, res_id) WHERE kind = 'scan'", "The document is being scanned."
+    )
 
     @api.depends("run_ids")
     def _compute_run_count(self):

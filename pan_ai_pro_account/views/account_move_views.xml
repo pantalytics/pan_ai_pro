@@ -23,6 +23,19 @@
         </field>
     </record>
 
+    <record id="validate_account_move_view" model="ir.ui.view">
+        <field name="name">validate.account.move.form.inherit.pan_ai_pro_account</field>
+        <field name="model">validate.account.move</field>
+        <field name="inherit_id" ref="account.validate_account_move_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//footer" position="before">
+                <group invisible="not pan_ai_scan_move_ids">
+                    <field name="pan_ai_scan_move_ids" widget="many2many_tags"/>
+                </group>
+            </xpath>
+        </field>
+    </record>
+
     <record id="action_scan" model="ir.actions.server">
         <field name="name">Scan</field>
         <field name="model_id" ref="account.model_account_move"/>

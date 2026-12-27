@@ -5,17 +5,21 @@ and the Document scanner among the other agents. Whole scans are tested where
 there is a record: pan_ai_pro_account, _expense and _recruitment.
 """
 
+import contextlib
 import io
 import zipfile
 from datetime import timedelta
+from unittest.mock import patch
 
 from PIL import Image
+from psycopg2 import IntegrityError
 
 from odoo import fields
 from odoo.exceptions import UserError
 from odoo.tests import TransactionCase, tagged
+from odoo.tools import mute_logger
 
-from ..runtime import document
+from ..runtime import document, scan
 from ..runtime.scan_types import clean, day, number, text, texts
 from .scan_common import pdf_bytes
 
@@ -72,6 +76,39 @@ class TestScanDocument(TransactionCase):
         self.refused(pdf_bytes(password="x"), "password")
         self.refused(b"\x89PNG\r\n\x1a\nrubbish", "damaged|cannot be scanned")
         self.refused(b"%PDF-" + b"0" * (document.MAX_BYTES + 1), "larger than 20 MB")
+
+    def test_a_page_tree_that_never_ends(self):
+        """Twelve levels that each name the next one thirty times: a file of a
+        few kilobytes with more pages than fit in any memory."""
+        level = [b"<</Type/Catalog/Pages 2 0 R>>"]
+        for child in range(3, 15):
+            kids = b" ".join([b"%d 0 R" % child] * 30)
+            level.append(b"<</Type/Pages/Count 1/Kids[%s]>>" % kids)
+        level.append(b"<</Type/Page/MediaBox[0 0 9 9]>>")
+        raw, places = b"%PDF-1.4\n", []
+        for place, body in enumerate(level, 1):
+            places.append(len(raw))
+            raw += b"%d 0 obj%s endobj\n" % (place, body)
+        start = len(raw)
+        raw += b"xref\n0 %d\n0000000000 65535 f \n" % (len(level) + 1)
+        raw += b"".join(b"%010d 00000 n \n" % start for start in places)
+        raw += b"trailer<</Root 1 0 R/Size %d>>\nstartxref\n%d\n%%%%EOF" % (len(level) + 1, start)
+        # Odoo's own search index, when installed, would read all of them.
+        index = type(self.env["ir.attachment"])
+        with patch.object(index, "_index", lambda *args, **kwargs: ""):
+            self.refused(raw, "more than 50 pages|damaged")
+
+    def test_pages_are_counted(self):
+        self.assertEqual(self.read(pdf_bytes(pages=50)).media_type, "application/pdf")
+        self.refused(pdf_bytes(pages=51), "more than 50 pages")
+
+    def test_a_tiff_of_more_pages_is_not_read_by_halves(self):
+        page, out = Image.new("RGB", (10, 10)), io.BytesIO()
+        page.save(out, "TIFF")
+        self.assertEqual(self.read(out.getvalue()).media_type, "image/jpeg")
+        out = io.BytesIO()
+        page.save(out, "TIFF", save_all=True, append_images=[page])
+        self.refused(out.getvalue(), "more than one page")
 
     def test_an_image_that_unpacks_to_too_much(self):
         self.patch(document, "MAX_PIXELS", 99)
@@ -162,6 +199,53 @@ class TestScannerAgent(TransactionCase):
         self.env.invalidate_all()
         self.env["pan_ai.thread"]._cron_retention()
         self.assertFalse(thread.exists() or run.exists())
+
+    def test_a_file_that_takes_its_worker_down(self):
+        """The claim goes stale and the next worker takes the scan, but not
+        for ever."""
+        thread = self.env["pan_ai.thread"].create(
+            {"name": "x", "agent_id": self.scanner.id, "kind": "scan"}
+        )
+        run = self.env["pan_ai.run"].create(
+            {"thread_id": thread.id, "kind": "scan", "user_id": self.env.user.id}
+        )
+
+        class Killed(BaseException):
+            pass
+
+        def killed(run):
+            raise Killed()
+
+        self.patch(scan, "_record", killed)
+        for _worker in range(scan.MAX_TRIES):
+            # No assertRaises: it would roll back what the worker saved.
+            with contextlib.suppress(Killed):
+                run._run_now("cron")
+            self.assertEqual(run.status, "running")
+            run.heartbeat_at = fields.Datetime.now() - timedelta(minutes=5)
+            self.env.flush_all()
+        run._run_now("cron")
+        self.assertEqual((run.status, run.error), ("failed", "The file could not be read."))
+
+    def test_one_conversation_per_record(self):
+        values = {"name": "x", "agent_id": self.scanner.id, "kind": "scan"}
+        values |= {"res_model": "res.partner", "res_id": 1}
+        self.env["pan_ai.thread"].create(values)
+        with mute_logger("odoo.sql_db"), self.assertRaises(IntegrityError):
+            self.env["pan_ai.thread"].create(values)
+
+    def test_a_module_that_no_longer_scans(self):
+        """Uninstalled while the scan waited; its model is still there."""
+        self.assertNotIn("_pan_ai_scan_open", dir(self.env["res.partner"]))
+        thread = self.env["pan_ai.thread"].create(
+            {"name": "x", "agent_id": self.scanner.id, "kind": "scan"}
+            | {"res_model": "res.partner", "res_id": self.env.user.partner_id.id}
+        )
+        run = self.env["pan_ai.run"].create(
+            {"thread_id": thread.id, "kind": "scan", "user_id": self.env.user.id}
+        )
+        run._run_now("cron")
+        self.assertEqual((run.status, run.error), ("failed", "The record was deleted."))
 
     def test_uninstalled_kind_of_document(self):
         """A scan that waits while its module goes away ends, it does not

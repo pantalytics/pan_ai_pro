@@ -3,7 +3,7 @@
 """A receipt from file to expense, as a plain employee."""
 
 import json
-from datetime import date
+from datetime import date, timedelta
 
 from odoo.addons.pan_ai_pro.tests.scan_common import pdf_bytes
 from odoo.addons.pan_ai_pro_account.tests.common import BillCase
@@ -159,6 +159,17 @@ class TestReceiptScan(BillCase):
         self.assertFalse(other.sudo().vendor_id)
         self.assertEqual(self.env["res.partner"].search_count([]), partners)
 
+    def test_money_back_is_not_an_amount_to_reimburse(self):
+        expense = self.scan(total=-54.5, total_tax=None, tax_percents=[])
+        self.assertEqual(expense.total_amount_currency, 0)
+        [point] = self.points(expense)
+        self.assertIn("Total on the document: ", point)
+        self.assertIn("-", point)
+
+    def test_a_date_in_the_future(self):
+        expense = self.scan(receipt_date=str(date.today() + timedelta(days=30)))
+        self.assertIn("Date in the future", self.points(expense)[0])
+
     def test_not_a_receipt(self):
         expense = self.upload()
         name = expense.name
@@ -184,6 +195,11 @@ class TestReceiptScan(BillCase):
         )
         with self.assertRaises(AccessError):
             expense.with_user(other).action_pan_ai_scan()
+        self.scan(expense)
+        with self.assertRaises(AccessError):
+            expense.with_user(other).read(["pan_ai_scan_points", "pan_ai_scan_state"])
+        with self.assertRaises(AccessError):
+            self.run.with_user(other).read(["status"])
 
     def test_only_category_names_go_out(self):
         self.scan()

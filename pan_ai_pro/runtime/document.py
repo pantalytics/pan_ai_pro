@@ -57,7 +57,7 @@ def _pdf(env, raw):
         reader = PdfFileReader(io.BytesIO(raw), strict=False)
         # An empty password opens a PDF that only restricts printing.
         locked = reader.is_encrypted and not reader.decrypt("")
-        pages = 0 if locked else len(reader.pages)
+        pages = 0 if locked else _count(reader)
     except Exception as error:  # noqa: BLE001 - a broken file, whatever the parser calls it
         raise UserError(env._("The PDF is damaged.")) from error
     if locked:
@@ -69,6 +69,23 @@ def _pdf(env, raw):
     return BinaryContent(data=raw, media_type="application/pdf")
 
 
+def _count(reader):
+    """The number of pages, or one more than we accept. The page tree is the
+    sender's: a small file can name the same branch again and again and grow
+    to billions of pages, so the walk stops early."""
+    todo, pages, seen = [reader.trailer["/Root"]["/Pages"]], 0, 0
+    while todo and pages <= MAX_PAGES:
+        node = todo.pop().get_object()
+        seen += 1
+        if seen > 20 * MAX_PAGES:
+            raise ValueError("page tree")
+        if "/Kids" in node:
+            todo.extend(list(node["/Kids"].get_object())[: MAX_PAGES + 1])
+        else:
+            pages += 1
+    return pages
+
+
 def _image(env, raw):
     """Upright, no larger than needed, and without its metadata: a phone
     writes where the photo was taken into it."""
@@ -76,6 +93,8 @@ def _image(env, raw):
         image = Image.open(io.BytesIO(raw))
         if image.width * image.height > MAX_PIXELS:
             raise UserError(env._("The image is too large."))
+        if image.format == "TIFF" and image.n_frames > 1:
+            raise UserError(env._("The image has more than one page. Save it as a PDF."))
         image = ImageOps.exif_transpose(image)
         if image.mode in ("RGBA", "LA", "P"):
             image = image.convert("RGBA")

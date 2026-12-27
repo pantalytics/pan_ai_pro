@@ -169,6 +169,53 @@ class TestCvScan(ScanTools, TransactionCase):
         self.assertIn("robin@example.com", applicant.email_from)
         self.assertEqual(applicant.partner_phone, "+31 6 12345678")
 
+    def forwarded(self):
+        """A mail from a colleague, with somebody's CV."""
+        self.company.pan_ai_scan_cvs = "auto"
+        self.company.pan_ai_scan_user_id = self.recruiter
+        self.recruiter.partner_id.write(
+            {"name": "Kim Colleague", "email": "kim@example.com", "phone": "+31 20 1111111"}
+        )
+        applicant = self.mail_in("hr.applicant", "Kim Colleague <kim@example.com>")
+        self.assertEqual(applicant.partner_id, self.recruiter.partner_id)
+        return applicant
+
+    def test_a_cv_that_a_colleague_forwarded(self):
+        applicant = self.forwarded()
+        self.serve(applicant, CV)
+        self.assertEqual(applicant.partner_name, "Robin Voorbeeld")
+        self.assertEqual(applicant.email_from, "robin@example.com")
+        self.assertEqual(applicant.partner_phone, "+31 6 12345678")
+        self.assertEqual(self.recruiter.partner_id.name, "Kim Colleague")
+        self.assertEqual(self.recruiter.email, "kim@example.com")
+
+    def test_what_was_typed_on_a_forwarded_cv_stays(self):
+        applicant = self.forwarded()
+        applicant.partner_name = "R. Typed"
+        self.serve(applicant, CV)
+        self.assertEqual(applicant.partner_name, "R. Typed")
+
+    def test_a_colleague_who_applies(self):
+        applicant = self.forwarded()
+        self.serve(applicant, {**CV, "name": "Kim Colleague", "email": "", "phone": ""})
+        self.assertEqual(applicant.partner_id, self.recruiter.partner_id)
+        self.assertEqual(applicant.email_from, "kim@example.com")
+
+    def test_a_colleague_somebody_picked_stays(self):
+        applicant = self.applicant(
+            partner_name="Kim Colleague", partner_id=self.recruiter.partner_id.id
+        )
+        self.scan(applicant)
+        self.assertEqual(applicant.partner_id, self.recruiter.partner_id)
+        self.assertEqual(applicant.partner_name, "Kim Colleague")
+
+    def test_a_deleted_applicant_leaves_nothing_to_read(self):
+        self.env["res.partner"].create({"name": "Big Customer", "email": "robin@example.com"})
+        applicant = self.scan()
+        self.assertIn("robin@example.com", json.dumps(self.run.scan_data))
+        applicant.sudo().unlink()
+        self.assertFalse(self.run.scan_data)
+
     def test_refused_applicants_are_not_scanned(self):
         applicant = self.applicant(partner_name="R")
         applicant.active = False
