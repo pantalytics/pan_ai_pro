@@ -20,6 +20,7 @@ class ResCompany(models.Model):
     pan_ai_scan_user_id = fields.Many2one(
         "res.users",
         string="Scan as",
+        prefetch=False,
         domain="[('share', '=', False)]",
         help="Whose access rights a scan carries when a document came in by mail or from "
         "the website.",

@@ -118,7 +118,10 @@ class Agent(models.Model):
     web_search_max_uses = fields.Integer(string="Searches per answer", default=3)
 
     is_scanner = fields.Boolean(
-        readonly=True, copy=False, help="Reads documents. Nobody chats with it or gives it work."
+        readonly=True,
+        copy=False,
+        prefetch=False,
+        help="Reads documents. Nobody chats with it or gives it work.",
     )
 
     # usage_limits, per run

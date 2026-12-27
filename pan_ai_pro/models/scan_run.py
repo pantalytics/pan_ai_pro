@@ -58,6 +58,7 @@ class Run(models.Model):
 
     scan_data = fields.Json(
         groups=fields.NO_ACCESS,
+        prefetch=False,
         help="What a scan read and the record does not show; goes with the run.",
     )
 
